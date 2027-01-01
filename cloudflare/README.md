@@ -35,3 +35,23 @@ Already implemented in the live frontend (`index.html`): Take Task modal,
 `localStorage` key `zevu_tasks_v1`, Goals badge + checklist, status
 Pending/In Progress/Done, and `zevu-task` JSON block parsing from model
 replies. No duplicate JS file is needed.
+
+## Deploy script + smoke tests
+```bash
+bash deploy-worker.sh   # wraps: npx wrangler deploy (secrets set once, see script)
+```
+Replace `<WORKER_URL>` / `<OPTIONAL_TOKEN>`:
+```bash
+# A. CORS preflight (expect Access-Control-Allow-Origin: https://shiva9555.github.io)
+curl -i -X OPTIONS "<WORKER_URL>" -H "Origin: https://shiva9555.github.io" \
+  -H "Access-Control-Request-Method: POST" \
+  -H "Access-Control-Request-Headers: Content-Type, Authorization"
+# B. Disallowed origin (expect 403)
+curl -i -X POST "<WORKER_URL>" -H "Origin: https://evil.example.com" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"gemini","messages":[{"role":"user","content":"ping"}]}'
+# C. Streaming chat SSE (expect data: {"delta":...} ... data: [DONE])
+curl -N -X POST "<WORKER_URL>" -H "Origin: https://shiva9555.github.io" \
+  -H "Content-Type: application/json" -H "Authorization: Bearer <OPTIONAL_TOKEN>" \
+  -d '{"model":"gemini","messages":[{"role":"user","content":"Reply with one word: ready"}]}'
+```
