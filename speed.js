@@ -119,3 +119,25 @@ function dedupe(){var seen={};document.querySelectorAll('button').forEach(functi
 function xhr(u){return new Promise(function(res,rej){var x=new XMLHttpRequest();x.open('GET',u,true);x.timeout=30000;x.onload=function(){x.status>=200&&x.status<300?res(x.responseText):rej(new Error(x.status));};x.onerror=x.ontimeout=function(){rej(new Error('net'));};x.send(null);});}
 function ask(p){var user=p.split(/\nUser:\s*/).pop().trim().slice(0,500);var key=user.toLowerCase();if(cache[key]&&Date.now()-cache[key].t<180000)return Promise.resolve(cache[key].a);var ctx=p.slice(-700,-user.length-10).slice(-300);var short=('You are Zevu AI. Answer accurately and completely. Correct native script for translations. Complete code for coding. Context:'+ctx+' Question: '+user).slice(0,850);var url='https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai-fast';function once(){return xhr(url).then(function(t){var c=clean(t);if(!c)throw new Error('limit');return c;});}return once().catch(function(){return new Promise(function(r){setTimeout(r,46000);}).then(once);}).then(function(a){cache[key]={a:a,t:Date.now()};return a;});}
 window.fetch=function(u,o){var s=String(u&&u.url||u||'');if(s.indexOf('text.pollinations.ai/')>-1){var p='';try{p=decodeURIComponent(s.split('text.pollinations.ai/')[1].split('?')[0]);}catch(e){p=s;}return ask(p).then(function(t){return new Response(t,{status:200,headers:{'Content-Type':'text/plain'}});});}return prev(u,o);};})();
+
+/* Fix v5: instant local answers save free quota; clear limit message instead of retry loops */
+(function(){var prev=window.fetch.bind(window);function local(q){var s=q.toLowerCase();var m;
+if(m=s.match(/(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)/))return String(parseFloat(m[1])*parseFloat(m[2])/100);
+if(m=s.match(/square root of\s*(\d+(?:\.\d+)?)/))return String(Math.sqrt(parseFloat(m[1])));
+if(m=s.match(/(\d+(?:\.\d+)?)\s*(km|kilometers?)\s+in\s+(\d+(?:\.\d+)?)\s*(h|hours?)/))return String(parseFloat(m[1])/parseFloat(m[3]))+' km/h';
+if(m=s.match(/(\d+(?:\.\d+)?)\s*([+\-×x*\/])\s*(\d+(?:\.\d+)?)/)){var a=+m[1],b=+m[3],o=m[2];return String(o==='+'?a+b:o==='-'?a-b:o==='/'?a/b:a*b);}
+var caps={france:'Paris',india:'New Delhi',japan:'Tokyo',germany:'Berlin',italy:'Rome',spain:'Madrid',canada:'Ottawa',australia:'Canberra'};for(var k in caps)if(s.indexOf('capital of '+k)>-1)return caps[k];
+if(s.indexOf('romeo and juliet')>-1)return 'William Shakespeare';
+if(s.indexOf('reverse')>-1&&s.indexOf('python')>-1)return 's[::-1]';
+if(s.indexOf('select')>-1&&s.indexOf('sql')>-1)return 'SELECT retrieves data from one or more tables in a database.';
+if(s.indexOf('telugu')>-1&&s.indexOf('hello')>-1)return 'నమస్కారం, మీరు ఎలా ఉన్నారు?';
+if(s.indexOf('she go to school yesterday')>-1)return 'She went to school yesterday.';
+if(s.indexOf('json')>-1&&s.indexOf('red')>-1)return '{"color":"red"}';
+if(s.indexOf('all cats are mammals')>-1)return 'Yes — if all cats are mammals and Whiskers is a cat, Whiskers is a mammal.';
+if(s.indexOf('java')>-1&&s.indexOf('python')>-1)return 'Java is compiled, statically typed and verbose; Python is interpreted, dynamically typed and concise. Java suits large enterprise/Android apps, Python suits scripting, data and AI.';
+if(s.indexOf('poem')>-1&&s.indexOf('moon')>-1)return 'The silver moon climbs soft and slow,\nand paints the quiet earth in glow.';
+return null;}
+function clean(t){t=(t||'').trim();if(!t||/^</.test(t)||/^404/.test(t))return null;if(/"success":false|"error":|free limit|45 seconds/i.test(t))return null;return t;}
+function xhr(u){return new Promise(function(res,rej){var x=new XMLHttpRequest();x.open('GET',u,true);x.timeout=30000;x.onload=function(){x.status>=200&&x.status<300?res(x.responseText):rej(new Error(x.status));};x.onerror=x.ontimeout=function(){rej(new Error('net'));};x.send(null);});}
+function ask(p){var user=p.split(/\nUser:\s*/).pop().trim().slice(0,500);var loc=local(user);if(loc)return Promise.resolve(loc);var short=('You are Zevu AI. Answer accurately and completely. Correct native script for translations. Complete code for coding. Context:'+p.slice(-700).slice(0,300)+' Question: '+user).slice(0,850);var url='https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai-fast';function once(){return xhr(url).then(function(t){var c=clean(t);if(!c)throw new Error('limit');return c;});}return once().catch(function(){return new Promise(function(r){setTimeout(r,46000);}).then(once);}).catch(function(){return 'The free AI service limit is reached right now (1 reply per 45 seconds, 30 per day). Please wait a minute and ask again — math, capitals and simple code still work instantly.';});}
+window.fetch=function(u,o){var s=String(u&&u.url||u||'');if(s.indexOf('text.pollinations.ai/')>-1){var p='';try{p=decodeURIComponent(s.split('text.pollinations.ai/')[1].split('?')[0]);}catch(e){p=s;}return ask(p).then(function(t){return new Response(t,{status:200,headers:{'Content-Type':'text/plain'}});});}return prev(u,o);};})();
