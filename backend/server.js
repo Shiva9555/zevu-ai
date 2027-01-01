@@ -10,6 +10,8 @@ const payments = require('./payments');
 const PORT = process.env.PORT || 3000;
 // GEMINI_AI_KEY is accepted as an alias for GEMINI_API_KEY.
 const geminiApiKey = () => process.env.GEMINI_API_KEY || process.env.GEMINI_AI_KEY;
+const openaiApiKey = () => process.env.OPENAI_API_KEY || process.env.CHATGPT_API_KEY;
+const modelStatus = () => ({ gemini: !!geminiApiKey(), claude: !!process.env.CLAUDE_API_KEY, chatgpt: !!openaiApiKey() });
 const SYSTEM = 'You are Zevu, a helpful AI assistant by KURUVA SIVA. Jaddo is your mascot. Reply simply and helpfully.';
 
 const ALLOWED_ORIGINS = ['https://shiva9555.github.io'];
@@ -32,21 +34,20 @@ function json(res, code, obj, req) {
 
 async function askGemini(message, history = []) {
   const key = geminiApiKey();
-  const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
-  const r = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM }] },
-        contents: [...history.map(h => ({ role: h.role === 'user' ? 'user' : 'model', parts: [{ text: h.text }] })), { role: 'user', parts: [{ text: message }] }],
-      }),
-    },
-  );
-  if (!r.ok) throw new Error('Gemini provider ' + r.status);
-  const d = await r.json();
-  return d.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || 'No reply.';
+  const models = [...new Set([process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'].filter(Boolean))];
+  let lastStatus = 0;
+  for (const model of models) {
+    const r = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] },
+          contents: [...history.map(h => ({ role: h.role === 'user' ? 'user' : 'model', parts: [{ text: h.text }] })), { role: 'user', parts: [{ text: message }] }] }) },
+    );
+    if (r.ok) { const d = await r.json(); return d.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || 'No reply.'; }
+    lastStatus = r.status;
+    if (r.status !== 404) break; // only model-not-found retries the next model
+  }
+  throw new Error('Gemini provider ' + lastStatus);
 }
 
 async function askClaude(message, history = []) {
@@ -71,10 +72,33 @@ async function askClaude(message, history = []) {
   return d.content?.map((c) => c.text || '').join('') || 'No reply.';
 }
 
-async function chat(message, history = []) {
+async function askOpenAI(message, history = []) {
+  const r = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + openaiApiKey() },
+    body: JSON.stringify({ model: process.env.OPENAI_MODEL || 'gpt-4o-mini', messages: [
+      { role: 'system', content: SYSTEM },
+      ...history.map(h => ({ role: h.role === 'user' ? 'user' : 'assistant', content: h.text })),
+      { role: 'user', content: message }] }),
+  });
+  if (!r.ok) throw new Error('ChatGPT provider ' + r.status);
+  const d = await r.json();
+  return d.choices?.[0]?.message?.content || 'No reply.';
+}
+async function chat(message, history = [], model = '') {
+  const wanted = String(model || '').toLowerCase();
+  if (wanted.includes('claude')) {
+    if (!process.env.CLAUDE_API_KEY) throw new Error('Claude connect key needed: add CLAUDE_API_KEY in Render Environment (never paste keys in the app/chat).');
+    return askClaude(message, history);
+  }
+  if (wanted.includes('chatgpt') || wanted.includes('openai')) {
+    if (!openaiApiKey()) throw new Error('ChatGPT connect key needed: add OPENAI_API_KEY in Render Environment (never paste keys in the app/chat).');
+    return askOpenAI(message, history);
+  }
   if (geminiApiKey()) return askGemini(message, history);
   if (process.env.CLAUDE_API_KEY) return askClaude(message, history);
-  throw new Error('AI key not configured yet (aiConfigured: false) — add GEMINI_API_KEY (or alias GEMINI_AI_KEY) in Render > Environment');
+  if (openaiApiKey()) return askOpenAI(message, history);
+  throw new Error('AI key not configured yet — add GEMINI_API_KEY (or alias GEMINI_AI_KEY) in Render > Environment');
 }
 
 const server = http.createServer(async (req, res) => {
@@ -85,8 +109,8 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, {
       ok: true,
       app: 'zevu-backend',
-      aiConfigured: !!(geminiApiKey() || process.env.CLAUDE_API_KEY),
-      provider: geminiApiKey() ? 'gemini' : process.env.CLAUDE_API_KEY ? 'claude' : null,
+      aiConfigured: !!(geminiApiKey() || process.env.CLAUDE_API_KEY || openaiApiKey()), models: modelStatus(),
+      provider: geminiApiKey() ? 'gemini' : process.env.CLAUDE_API_KEY ? 'claude' : openaiApiKey() ? 'chatgpt' : null,
       time: new Date().toISOString(), connectors: connectors.list().map(c => ({ id: c.id, status: c.status })), paymentsConfigured: payments.configured(), browserWorkerConfigured: !!process.env.BROWSER_WORKER_URL,
     });
   }
@@ -97,7 +121,7 @@ const server = http.createServer(async (req, res) => {
       try {
         const parsed = JSON.parse(body || '{}'); const m = (parsed.message || '').trim(); const user = store.userFor((req.headers.authorization||'').replace('Bearer ','')); const history = user ? store.chatsFor(user.id).slice(-10) : (Array.isArray(parsed.history) ? parsed.history.slice(-10).map(h=>({role:h.role==='user'?'user':'model',text:String(h.text||'').slice(0,2000)})).filter(h=>h.text) : []); if (user) store.addChat(user.id, 'user', m);
         if (!m) return json(res, 400, { error: 'message required' });
-        const reply = await chat(m, history); if (user) store.addChat(user.id, 'assistant', reply); json(res, 200, { reply });
+        const reply = await chat(m, history, parsed.model); if (user) store.addChat(user.id, 'assistant', reply); json(res, 200, { reply, model: parsed.model || 'Zevu Spark' });
       } catch (e) {
         json(res, 502, { error: String(e.message || e) });
       }
