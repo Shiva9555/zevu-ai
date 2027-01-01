@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Jaddo, the Zevu AI mascot">
+  <!-- Original Jaddo mascot for Zevu AI: a friendly teal helper bot with a spark antenna. -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2dd4bf"/>
+      <stop offset=".55" stop-color="#0d9488"/>
+      <stop offset="1" stop-color="#115e59"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="#0b1220"/>
+  <circle cx="256" cy="256" r="196" fill="#134e4a" opacity=".45"/>
+  <!-- antenna + spark -->
+  <path d="M256 118v-34" stroke="#5eead4" stroke-width="16" stroke-linecap="round"/>
+  <path d="M256 28l11 30 30 11-30 11-11 30-11-30-30-11 30-11z" fill="url(#spark)"/>
+  <!-- little arms -->
+  <path d="M112 300c-34 6-52 30-50 58" fill="none" stroke="#14b8a6" stroke-width="34" stroke-linecap="round"/>
+  <path d="M400 300c34 6 52 30 50 58" fill="none" stroke="#14b8a6" stroke-width="34" stroke-linecap="round"/>
+  <!-- body -->
+  <rect x="106" y="118" width="300" height="292" rx="132" fill="url(#body)"/>
+  <!-- face screen -->
+  <rect x="146" y="168" width="220" height="176" rx="84" fill="#ecfeff"/>
+  <!-- eyes -->
+  <circle cx="208" cy="238" r="17" fill="#0f172a"/>
+  <circle cx="304" cy="238" r="17" fill="#0f172a"/>
+  <circle cx="214" cy="232" r="6" fill="#fff"/>
+  <circle cx="310" cy="232" r="6" fill="#fff"/>
+  <!-- smile -->
+  <path d="M222 282c12 16 24 24 34 24s22-8 34-24" fill="none" stroke="#0f172a" stroke-width="13" stroke-linecap="round"/>
+  <!-- cheeks -->
+  <ellipse cx="176" cy="282" rx="20" ry="12" fill="#fda4af" opacity=".85"/>
+  <ellipse cx="336" cy="282" rx="20" ry="12" fill="#fda4af" opacity=".85"/>
+  <!-- chest light -->
+  <circle cx="256" cy="382" r="13" fill="#fde68a"/>
+</svg>
