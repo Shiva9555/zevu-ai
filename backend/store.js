@@ -7,6 +7,8 @@ const save = () => { try { fs.writeFileSync(FILE, JSON.stringify(db, null, 2)); 
 const id = () => crypto.randomUUID();
 const hash = (pw, salt) => crypto.scryptSync(pw, salt, 64).toString('hex');
 function register(name, email, password) {
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email || '')) throw new Error('valid email required');
+  if (!password || password.length < 6) throw new Error('password must be at least 6 characters');
   if (db.users.some(u => u.email === email)) throw new Error('email already registered');
   const salt = crypto.randomBytes(16).toString('hex');
   const user = { id: id(), name, email, salt, pw: hash(password, salt), plan: 'free', createdAt: Date.now() };
@@ -14,7 +16,9 @@ function register(name, email, password) {
 }
 function login(email, password) {
   const u = db.users.find(x => x.email === email);
-  if (!u || hash(password, u.salt) !== u.pw) throw new Error('invalid email or password');
+  if (!u) throw new Error('invalid email or password');
+  const a = Buffer.from(hash(password || '', u.salt)), b = Buffer.from(u.pw);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) throw new Error('invalid email or password');
   return session(u);
 }
 function session(user) {

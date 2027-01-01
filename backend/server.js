@@ -10,17 +10,25 @@ const payments = require('./payments');
 const PORT = process.env.PORT || 3000;
 const SYSTEM = 'You are Zevu, a helpful AI assistant by KURUVA SIVA. Jaddo is your mascot. Reply simply and helpfully.';
 
-function json(res, code, obj) {
+const ALLOWED_ORIGINS = ['https://shiva9555.github.io'];
+let currentReq = null;
+function corsOrigin(req) {
+  const o = ((req || currentReq) && (req || currentReq).headers.origin) || '';
+  if (ALLOWED_ORIGINS.includes(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)) return o;
+  return ALLOWED_ORIGINS[0];
+}
+function json(res, code, obj, req) {
   res.writeHead(code, {
     'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Origin': corsOrigin(req),
+    'Vary': 'Origin',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
   });
   res.end(JSON.stringify(obj));
 }
 
-async function askGemini(message) {
+async function askGemini(message, history = []) {
   const key = process.env.GEMINI_API_KEY;
   const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
   const r = await fetch(
@@ -39,7 +47,7 @@ async function askGemini(message) {
   return d.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || 'No reply.';
 }
 
-async function askClaude(message) {
+async function askClaude(message, history = []) {
   const key = process.env.CLAUDE_API_KEY;
   const model = process.env.CLAUDE_MODEL || 'claude-sonnet-4-5';
   const r = await fetch('https://api.anthropic.com/v1/messages', {
@@ -53,7 +61,7 @@ async function askClaude(message) {
       model,
       max_tokens: 1024,
       system: SYSTEM,
-      messages: [{ role: 'user', content: message }],
+      messages: [...history.map(h => ({ role: h.role === 'user' ? 'user' : 'assistant', content: h.text })), { role: 'user', content: message }],
     }),
   });
   if (!r.ok) throw new Error('Claude provider ' + r.status);
@@ -62,12 +70,13 @@ async function askClaude(message) {
 }
 
 async function chat(message, history = []) {
-  if (process.env.GEMINI_API_KEY) return askGemini(message);
-  if (process.env.CLAUDE_API_KEY) return askClaude(message);
+  if (process.env.GEMINI_API_KEY) return askGemini(message, history);
+  if (process.env.CLAUDE_API_KEY) return askClaude(message, history);
   return 'Zevu backend is live, but no AI key is set yet. Add GEMINI_API_KEY in Render > Environment (see backend/README.md), then redeploy.';
 }
 
 const server = http.createServer((req, res) => {
+  currentReq = req;
   const u = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') return json(res, 204, {});
   if (u.pathname === '/health' || u.pathname === '/api/health') {
