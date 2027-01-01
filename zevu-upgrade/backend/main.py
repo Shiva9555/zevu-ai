@@ -253,31 +253,36 @@ def _doc_intent(msg):
     if not re.search(r"\b(create|make|generate|write|give|want|kavali|ivvu|chey|cheyyi|prepare|ready)\b",m): return None
     subj=re.sub(r"\b(create|make|generate|write|give|want|prepare|ready|chey|cheyyi|ivvu|kavali|ravalli|me|naaku|naku|a|an|the|bro|yaa|ya|please|just|ippudu|now|you|only|and|on|about|for|of)\b"," ",m)
     subj=re.sub(r"\b(book|pdf|notes|document|ebook|guide|cheatsheet)\b"," ",subj)
-    return _clean_subj(subj) or "data science"
+    return _norm_topic(_clean_subj(subj)) or "data science"
+def _norm_topic(t):
+    t=re.sub(r"\s+"," ",(t or "").strip().lower())
+    fixes={"data sense":"data science","data scince":"data science","data sciense":"data science","datascience":"data science","data-science":"data science","ml":"machine learning","ai":"artificial intelligence"}
+    return fixes.get(t,t)
 def _pdf_bytes(title, chapters):
-    # Minimal valid PDF, no external deps. chapters=[(heading,[lines])]
-    pages=[]; lines=[(title,20),("Created by Zevu AI",12),("",12)]
+    # Multi-page PDF: cover, TOC, one+ pages per chapter, page numbers. No deps.
+    def esc(t): return str(t).encode("latin-1","replace").decode("latin-1").replace("\\","\\\\").replace("(","\\(").replace(")","\)")
+    pages=[]
+    pages.append([(title,26),("",14),("A Beginner Friendly Guide",16),("",14),("Created by Zevu AI",13),("By Kuruva Siva",13),("",14),("Learn step by step: concepts, tools, projects and interview practice.",11)])
+    toc=[("Contents",20),("",12)]+[(f"{i+1}. {h}",13) for i,(h,_) in enumerate(chapters)]
+    pages.append(toc)
     for h,body in chapters:
-        lines.append((h,15))
+        lines=[(h,17),("",12)]
         for para in body:
-            for w in _tw.wrap(para,88) or [""]: lines.append((w,11))
+            for w in _tw.wrap(str(para),86) or [""]: lines.append((w,11))
             lines.append(("",11))
-    per=42
-    for i in range(0,len(lines),per): pages.append(lines[i:i+per])
-    objs=[]; 
-    def esc(t): return t.encode("latin-1","replace").decode("latin-1").replace("\\","\\\\").replace("(","\\(").replace(")","\\)")
-    content_ids=[]
-    for pg in pages:
-        stream="BT /F1 11 Tf 50 790 Td 16 TL\n"
-        for text,size in pg:
-            stream+=f"/F1 {size} Tf ({esc(text)}) Tj T*\n"
-        stream+="ET"
+        for i in range(0,len(lines),40): pages.append(lines[i:i+40])
+    while len(pages)<5: pages.append([("Practice Notes",17),("",12),("Revise one chapter daily. Write code, build projects, and speak answers aloud.",11)])
+    objs=[]; content_ids=[]
+    for n,pg in enumerate(pages,1):
+        stream="BT /F1 11 Tf 50 790 Td 17 TL\n"
+        for text,size in pg: stream+=f"/F1 {size} Tf ({esc(text)}) Tj T*\n"
+        stream+=f"ET\nBT /F1 9 Tf 280 30 Td (Page {n} of {len(pages)}) Tj ET"
         content_ids.append(len(objs)+3); objs.append(f"<< /Length {len(stream.encode())} >>\nstream\n{stream}\nendstream")
     page_ids=[]
     for cid in content_ids:
         page_ids.append(len(objs)+3); objs.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents {cid} 0 R /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> >>")
     kids=" ".join(f"{i} 0 R" for i in page_ids)
-    all_objs=[f"<< /Type /Catalog /Pages 2 0 R >>",f"<< /Type /Pages /Kids [{kids}] /Count {len(page_ids)} >>"]+objs
+    all_objs=["<< /Type /Catalog /Pages 2 0 R >>",f"<< /Type /Pages /Kids [{kids}] /Count {len(page_ids)} >>"]+objs
     out=b"%PDF-1.4\n"; offsets=[]
     for i,o in enumerate(all_objs,1):
         offsets.append(len(out)); out+=f"{i} 0 obj\n{o}\nendobj\n".encode("latin-1","replace")
@@ -286,27 +291,30 @@ def _pdf_bytes(title, chapters):
     out+=f"trailer\n<< /Size {len(all_objs)+1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF".encode()
     return out
 async def _make_book(topic):
-    title=topic.strip().title()+" Book"
-    chapters=None
-    try:
-        r=await route_chat(f"Write a short beginner book on {topic}. Exactly 5 chapters. Format each chapter as: ## Chapter N: Title then 2 short paragraphs. Simple English. No links.", "")
-        txt=r.get("reply","") if r.get("provider")!="mock" else ""
-        parts=re.split(r"##\s+",txt)
-        ch=[]
-        for part in parts:
-            part=part.strip()
-            if not part: continue
-            ls=[x.strip() for x in part.splitlines() if x.strip()]
-            if ls: ch.append((ls[0][:80],[" ".join(ls[1:])] if len(ls)>1 else ["Learn step by step with practice."]))
-        if len(ch)>=3: chapters=ch[:6]
-    except Exception: pass
+    topic=_norm_topic(topic); title=topic.title()+" Book"; chapters=None
+    ds=[("Chapter 1: Introduction to Data Science",["Data science means finding useful patterns from data and using them to make better decisions. It combines statistics, programming, machine learning and business understanding.","Example: a shop uses past sales data to predict which products will sell next month. The data scientist collects data, cleans it, analyses it, builds a model and explains the result clearly.","Key skills: Python, SQL, statistics, machine learning, data visualisation and communication. Start small, practise daily, and build projects."]),
+    ("Chapter 2: Python and SQL for Data Science",["Python is the main language for data science. Learn variables, lists, dictionaries, loops, functions, NumPy, Pandas, Matplotlib and Seaborn.","Pandas example: df = pd.read_csv('sales.csv'); print(df.head()); print(df.describe()). Always check missing values, duplicates and data types before analysis.","SQL is used to get data from databases. Learn SELECT, WHERE, GROUP BY, ORDER BY, JOIN and window functions. Example: SELECT city, SUM(amount) FROM sales GROUP BY city;"]),
+    ("Chapter 3: Statistics and Machine Learning",["Statistics helps you understand data: mean, median, standard deviation, probability, correlation, hypothesis testing and A/B testing.","Machine learning types: supervised learning (classification and regression), unsupervised learning (clustering) and recommendation systems. Algorithms: linear regression, logistic regression, decision tree, random forest, XGBoost and K-Means.","Always split data into train and test sets. Measure accuracy, precision, recall, F1 score or RMSE depending on the problem. Avoid overfitting with cross-validation."]),
+    ("Chapter 4: Projects and Portfolio",["Build projects that show real skills: customer churn prediction, sales forecasting, sentiment analysis, fraud detection and a dashboard project.","For each project write the problem, data source, cleaning steps, model used, result and business value. Put code on GitHub and add a clear README with screenshots.","Deploy one project with Streamlit or Flask so recruiters can open and try it. A live demo is stronger than only code."]),
+    ("Chapter 5: Interview Preparation and Career",["Common interview topics: Python basics, SQL queries, statistics, machine learning algorithms, model evaluation, and explaining your projects in simple words.","Prepare a 2-minute self introduction, one project explanation, and answers for: What is overfitting? Bias vs variance? Precision vs recall? How do you handle missing data?","Apply daily to fresher Data Scientist, Data Analyst and ML Intern roles. Keep improving your resume, LinkedIn and GitHub with real project proof."])]
+    if topic=="data science": chapters=ds
+    else:
+        try:
+            r=await route_chat(f"Write a detailed beginner book titled exactly '{title}'. Exactly 5 chapters covering introduction, core concepts, tools/practice, projects, interview/next steps. Format: ## Chapter N: Title then 3 detailed paragraphs each. Simple English. No links. Never change the topic name.", "")
+            txt=r.get("reply","") if r.get("provider")!="mock" else ""
+            ch=[]
+            for part in re.split(r"##\s+",txt):
+                ls=[x.strip() for x in part.strip().splitlines() if x.strip()]
+                if ls: ch.append((ls[0][:80],[" ".join(ls[1:])] if len(ls)>1 else ["Learn step by step with practice."]))
+            if len(ch)>=5: chapters=ch[:5]
+        except Exception: pass
     if not chapters:
-        base=[("Introduction",f"{topic.title()} is an important skill. This book explains it in simple steps with examples."),
-        ("Core Concepts",f"Learn the main ideas of {topic} one by one. Practice each idea with small examples."),
-        ("Tools and Practice",f"Use simple tools daily. Build small projects on {topic} and note what you learn."),
-        ("Projects",f"Make 3 mini projects using {topic}. Show your work on GitHub and LinkedIn."),
-        ("Interview and Next Steps",f"Revise key questions on {topic}, practice speaking answers, and keep learning every day.")]
-        chapters=[(f"Chapter {i+1}: {h}",[b]) for i,(h,b) in enumerate(base)]
+        base=[("Introduction",f"{topic.title()} is an important skill. This chapter explains what it is, why it matters and where it is used with simple examples."),
+        ("Core Concepts",f"Learn the main ideas of {topic} one by one. Understand each concept, write notes and practise small examples daily."),
+        ("Tools and Practice",f"Use the main tools for {topic}. Practise with exercises, small tasks and weekly revision so concepts become strong."),
+        ("Projects",f"Build 3 mini projects using {topic}. Show problem, method, result and learning on GitHub and LinkedIn."),
+        ("Interview and Next Steps",f"Revise key questions on {topic}, practise speaking answers, update your resume and keep learning every day.")]
+        chapters=[(f"Chapter {i+1}: {h}",[b,b]) for i,(h,b) in enumerate(base)]
     doc_id=_uuid.uuid4().hex[:12]
     _documents[doc_id]=(_pdf_bytes(title,chapters),title)
     if len(_documents)>20: _documents.pop(next(iter(_documents)))
