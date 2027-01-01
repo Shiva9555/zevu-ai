@@ -224,3 +224,37 @@ new MutationObserver(()=>init()).observe(document.body,{childList:true,subtree:t
 init();watchAnswer();
 window.ZevuAgent={agentAction,fixSQL,fixJava,connectors:EXTRA.map(x=>x[2])};
 })();
+
+/* Voice override: speed.js intercepts #mic first, so replace it with our own button.
+   Speaking auto-sends the question; the answer is then spoken aloud. */
+(function(){
+  var old=document.querySelector('#mic'); if(!old||document.querySelector('#voiceMic'))return;
+  var mic=old.cloneNode(true); mic.id='voiceMic'; mic.title='Speak — Zevu auto-sends and speaks the answer';
+  mic.setAttribute('aria-label','Voice input, auto-send and spoken answer'); old.replaceWith(mic);
+  var voiceTurn=false,spoken='',timer=null;
+  function speak(t){ if(window.__zevuSpeak){window.__zevuSpeak(t);return;}
+    if(!('speechSynthesis' in window))return; speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(String(t).slice(0,600)); u.lang='en-IN'; speechSynthesis.speak(u); }
+  var msgs=document.querySelector('#msgs');
+  if(msgs)new MutationObserver(function(){
+    if(!voiceTurn)return;
+    var all=msgs.querySelectorAll('.ans'),last=all[all.length-1];
+    if(!last||last.querySelector('.typing'))return;
+    var text=last.innerText.trim(); if(text.length<2)return;
+    clearTimeout(timer); timer=setTimeout(function(){ if(spoken!==text){spoken=text;voiceTurn=false;speak(text);} },1400);
+  }).observe(msgs,{childList:true,subtree:true,characterData:true});
+  mic.addEventListener('click',function(){
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    var input=document.querySelector('#input');
+    if(!SR){ if(input){input.value='Voice input is not supported in this browser. Please type instead.';} return; }
+    var rec=new SR(); rec.lang='en-IN'; rec.interimResults=true; rec.continuous=false;
+    var finalText=''; mic.textContent='⏹️';
+    rec.onresult=function(ev){ var interim=''; for(var i=0;i<ev.results.length;i++){ var r=ev.results[i]; if(r.isFinal)finalText+=r[0].transcript; else interim+=r[0].transcript; }
+      if(input){input.value=(finalText||interim).trim(); input.dispatchEvent(new Event('input',{bubbles:true}));} };
+    rec.onerror=function(){ mic.textContent='🎤'; };
+    rec.onend=function(){ mic.textContent='🎤'; var q=(finalText||(input?input.value:'')).trim(); if(!q||!input)return;
+      voiceTurn=true; spoken=''; input.value=q; input.dispatchEvent(new Event('input',{bubbles:true}));
+      setTimeout(function(){ var send=document.querySelector('#send'); if(send)send.click(); },150); };
+    try{rec.start();}catch(e){mic.textContent='🎤';}
+  });
+})();
