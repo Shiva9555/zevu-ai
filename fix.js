@@ -112,7 +112,7 @@
         var scope = b.closest('.modal,.sheet,[role="dialog"]') || document;
         var ta = scope.querySelector('textarea');
         var text = ta ? ta.value : '';
-        window.open('https://www.linkedin.com/feed/?shareActive=true&text=' + encodeURIComponent(text), '_blank', 'noopener');
+        try { navigator.clipboard.writeText(text); } catch (err) {} window.open('https://www.linkedin.com/feed/?shareActive=true&text=' + encodeURIComponent(text), '_blank', 'noopener');
       });
       b.insertAdjacentElement('afterend', s);
     });
