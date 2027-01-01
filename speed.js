@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded',instant);instant();
 function clean(t){t=(t||'').trim();if(t.length<2||/^(error|unauthorized|forbidden)/i.test(t)||t[0]==='{')throw new Error('bad');return t;}
 function timed(url,opt,ms,ctl){var c=new AbortController();ctl.push(c);var id=setTimeout(function(){c.abort();},ms);opt=opt||{};opt.signal=c.signal;return origFetch(url,opt).then(function(r){clearTimeout(id);if(!r.ok)throw new Error(r.status);return r.text();}).then(clean);}
 function race(prompt){
- var user=(prompt.split(/\nUser:\s*/).pop()||prompt).slice(0,1200);
+ var user=(prompt.split(/\nUser:\s*/).pop()||prompt).replace(/^\[Skills:[^\]]*\]\s*/,'').slice(0,1200);
  var short='You are Zevu AI by KURUVA SIVA. Reply helpfully and concisely (under 120 words unless asked for detail). User: '+user;
  var ctl=[],t0=performance.now();
  var p1=timed('https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai-fast',{},TIMEOUT,ctl);
@@ -24,12 +24,12 @@ function race(prompt){
  /* hedged duplicate: if Pollinations is slow, a fresh request often lands first */
  var p3=new Promise(function(res,rej){setTimeout(function(){timed('https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai-fast&seed='+(Date.now()%99999),{},TIMEOUT-2500,ctl).then(res,rej);},2500);});
  var deadline=new Promise(function(_,rej){setTimeout(function(){rej(new Error('8s timeout'));},TIMEOUT);});
- return Promise.race([Promise.any([p1,p2,p3]),deadline]).then(function(ans){ctl.forEach(function(c){try{c.abort();}catch(e){}});window.__zevuLastMs=Math.round(performance.now()-t0);console.info('[Zevu] reply in '+window.__zevuLastMs+'ms');return new Response(ans,{status:200,headers:{'Content-Type':'text/plain'}});});
+ return Promise.race([Promise.any([p1,p2,p3,new Promise(function(res,rej){setTimeout(function(){timed('https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai-fast&seed='+(Date.now()%77777),{},3200,ctl).then(res,rej);},4500);})]),deadline]).then(function(ans){ctl.forEach(function(c){try{c.abort();}catch(e){}});window.__zevuLastMs=Math.round(performance.now()-t0);console.info('[Zevu] reply in '+window.__zevuLastMs+'ms');return new Response(ans,{status:200,headers:{'Content-Type':'text/plain'}});});
  /* on total failure this rejects -> index.html catch shows instant local reply() */
 }
 window.fetch=function(url,opt){var u=String(url&&url.url||url);if(u.indexOf('text.pollinations.ai')>-1){var prompt=decodeURIComponent(u.split('text.pollinations.ai/')[1].split('?')[0]);return race(prompt);}return origFetch(url,opt);};
 /* warm the connection in idle time */
-(window.requestIdleCallback||function(f){setTimeout(f,1500);})(function(){origFetch('https://text.pollinations.ai/hi?model=openai-fast').catch(function(){});});
+/* no warmup request: anonymous tier is rate-limited, save quota for real replies */
 /* --- Toast helper --- */
 function toast(msg,ms){var d=document.createElement('div');d.textContent=msg;d.style.cssText='position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:99999;background:#083f3a;color:#fef3c7;border:1px solid #f59e0b;padding:12px 16px;border-radius:14px;max-width:92vw;font:14px system-ui;box-shadow:0 8px 30px rgba(0,0,0,.4)';document.body.appendChild(d);setTimeout(function(){d.remove();},ms||6000);}
 window.__zevuToast=toast;
