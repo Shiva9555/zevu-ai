@@ -1,9 +1,8 @@
 /* Zevu answers: instant correct local answers + API retry.
-   Loaded after speed.js. Definition questions about SQL, data science,
-   Python or Java are answered locally at once (no network, so they can
-   never show "AI unreachable"). Every other question still goes to the
-   APIs raced by speed.js (Pollinations + llm7), and that race is retried
-   twice with backoff before giving up. */
+   Definition questions about SQL, data science, Python or Java are
+   answered locally at once (no network, so they can never show
+   "AI unreachable"). Every other question still goes to the APIs
+   raced by speed.js (Pollinations + llm7), retried twice with backoff. */
 (function () {
   'use strict';
   if (window.__zevuAnswers) return;
@@ -18,9 +17,15 @@
   };
 
   // Only plain definition questions are answered locally, so requests like
-  // "write Python code to..." still go to the AI APIs.
+  // "write Python code to..." still go to the AI APIs. Accepts a raw prompt
+  // too: strips a trailing "Zevu:" cue, a leading [mode] tag and "User:",
+  // and checks the last non-empty line.
   function topic(q) {
-    q = String(q || '').toLowerCase().trim().replace(/[?.!]+$/, '').trim();
+    q = String(q || '').replace(/\n\s*(zevu|assistant)\s*:[\s\S]*$/i, '').trim();
+    var lines = q.split('\n').filter(function (s) { return s.trim(); });
+    if (lines.length) q = lines[lines.length - 1];
+    q = q.replace(/^\[[^\]]*\]\s*/, '').replace(/^user:\s*/i, '');
+    q = q.toLowerCase().trim().replace(/[?.!]+$/, '').trim();
     q = q.replace(/^(please\s+)?(what is|what's|whats|define|explain|tell me about|describe|introduction to|intro to|meaning of)\s+(the\s+)?/, '').trim();
     q = q.replace(/\s+(full form|meaning|definition|used for|uses)$/, '').trim();
     if (q === 'sql' || q === 'structured query language') return 'sql';
@@ -30,11 +35,9 @@
     return null;
   }
 
-  function userText(url) {
+  function promptText(url) {
     try {
-      var p = decodeURIComponent(String(url).split('text.pollinations.ai/')[1].split('?')[0]);
-      var parts = p.split(/\nUser:\s*/);
-      return parts[parts.length - 1].trim();
+      return decodeURIComponent(String(url).split('text.pollinations.ai/')[1].split('?')[0]);
     } catch (e) { return ''; }
   }
 
@@ -43,7 +46,9 @@
   window.fetch = function (url, opt) {
     var u = String((url && url.url) || url || '');
     if (u.indexOf('text.pollinations.ai') < 0) return prevFetch(url, opt);
-    var t = topic(userText(u));
+    var p = promptText(u);
+    var afterUser = p.split(/User:\s*/).pop();
+    var t = topic(afterUser) || topic(p);
     if (t) {
       window.__zevuLocal = t;
       return Promise.resolve(new Response(A[t], {
