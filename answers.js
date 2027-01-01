@@ -72,18 +72,22 @@
     if (/who are you|your name|what are you|about zevu|about jaddo/.test(q)) return 'who';
     if (/muse ai|take a task|directly work|do you work|do my work|task teesko|work chey/.test(q)) return 'taskHelp';
     if (/price|pricing|plan|plans|cost|subscription|₹|199|499|899|1499|1,499/.test(q)) return 'pricing';
-    if (/^(connect linkedin|linkedin connect|connect to linkedin)$/.test(q)) return 'connectors';
+    // Commands are handled by agent.js (direct open / draft) — never
+    // hijack them with the connectors text if they reach chat.
+    if (/^(yesterday\s+|today\s+|now\s+|please\s+|bro\s+)*(open|connect|launch|start)\s+(the\s+)?(youtube|google|linkedin|instagram|whatsapp|github|facebook|gmail|drive|calendar|x|twitter|chatgpt|gemini|claude|naukri|indeed|browser)\b/.test(q)) return null;
+    if (/^(youtube|google|linkedin|instagram|whatsapp|github|facebook|gmail|x)\s+(open|connect|post|caption|reply|message|draft)\b/.test(q)) return null;
+    if (/^(connectors?|connect apps|connect accounts|connector setup|connector help)$/.test(q)) return 'connectors';
+    if (/^(what|how|which|show|list|tell me about)\b.*\bconnectors?\b/.test(q)) return 'connectors';
     if (/^(draft|write|create|prepare|post)\b.*linkedin.*(post|caption)|^linkedin (post|caption)\b/.test(q)) return 'linkedinPost';
     if (/linkedin/.test(q) && /(connection note|connect note|connection request|invite note)/.test(q)) return 'linkedinConnect';
     if (/^linkedin (message |dm )?reply\b|^(draft|write|create|prepare) (a )?reply (for|to) linkedin\b/.test(q)) return 'linkedinReply';
     if (/^(message|dm) reply|reply (to )?(this |the )?message|reply draft/.test(q)) return 'linkedinReply';
-    if (/connector|connect (gmail|drive|instagram|whatsapp|linkedin|google drive)\b/.test(q)) return 'connectors';
+    if (/\bconnector(s)?\s+(setup|help|list|settings)\b/.test(q)) return 'connectors';
     if (/\bjobs?\b|job apply|apply job|fresher job|hiring|vacancy/.test(q)) return 'jobs';
     if (/settings|password|secure|privacy/.test(q)) return 'settings';
     if (/^(code|write code|help.*code|coding help)$/.test(q)) return 'codeHelp';
     if (/^(thanks|thank you|thankyou|ok|okay|kk|hmm|yes|no)$/.test(q)) return 'greeting';
     if (/what can you do|your features|help me$|^help$/.test(q)) return 'who';
-    if (/instagram|youtube|facebook|whatsapp channel/.test(q) && /(post|caption|reply|connect)/.test(q)) return 'connectors';
     return null;
   }
 

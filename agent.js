@@ -143,7 +143,7 @@ function agentAction(kind,opts={}){
   }
   if(kind==='post'){
     const m=inlineCard(opts.title||'Draft a post','Zevu saves the draft on this device so you can review and post it yourself.',
-     '<label>Platform</label><select id="z-plat"><option>LinkedIn</option><option>Instagram</option><option>WhatsApp</option><option>Gmail</option></select><label>Topic</label><input id="z-topic" placeholder="What is the post about?"><label>Draft</label><textarea id="z-body" rows="5" placeholder="Write or generate your post…"></textarea>',
+     '<label>Platform</label><select id="z-plat"><option>LinkedIn</option><option>Instagram</option><option>WhatsApp</option><option>Gmail</option><option>Facebook</option><option>X</option><option>YouTube</option></select><label>Topic</label><input id="z-topic" placeholder="What is the post about?"><label>Draft</label><textarea id="z-body" rows="5" placeholder="Write or generate your post…"></textarea>',
      m=>{const plat=m.querySelector('#z-plat').value,topic=m.querySelector('#z-topic').value.trim();let body=m.querySelector('#z-body').value.trim();
        if(!body&&topic)body='Excited to share: '+topic+' 🚀\n\nLearning, building, and growing one step at a time.\n\n#BuildInPublic #ZevuAI';
        if(!body)return toast('Add a topic or write the draft first.');
@@ -152,7 +152,7 @@ function agentAction(kind,opts={}){
        showOut(m,'✅ '+plat+' draft saved for your review.\n\n'+body);
        const row=m.querySelector('.zevu-row');row.querySelectorAll('.post-action').forEach(x=>x.remove());const c=document.createElement('button');c.className='ghost post-action';c.textContent='Copy draft';
        c.onclick=()=>{const cur=m.querySelector('#z-body').value.trim()||body;navigator.clipboard?.writeText(cur).then(()=>toast('Draft copied — paste it in '+plat+'.'));};row.appendChild(c);
-       const dest=(opts.dest&&plat===opts.platform)?opts.dest:plat==='LinkedIn'?'https://www.linkedin.com/feed/':plat==='Instagram'?'https://www.instagram.com/':plat==='Gmail'?'https://mail.google.com/':'https://web.whatsapp.com/';
+       const dest=(opts.dest&&plat===opts.platform)?opts.dest:plat==='LinkedIn'?'https://www.linkedin.com/feed/':plat==='Instagram'?'https://www.instagram.com/':plat==='Gmail'?'https://mail.google.com/':plat==='Facebook'?'https://www.facebook.com/':plat==='X'?'https://x.com/':plat==='YouTube'?'https://www.youtube.com/':'https://web.whatsapp.com/';
        const ap=document.createElement('button');ap.className='post-action';ap.textContent=(opts.dest&&plat===opts.platform&&opts.approveLabel)?opts.approveLabel:'Approve & open '+plat+' (official)';
        ap.onclick=()=>{const cur=m.querySelector('#z-body').value.trim()||body;navigator.clipboard?.writeText(cur);window.zevuProof&&window.zevuProof('post_approved',plat+' draft approved; opened official site, user posts manually',dest);toast('Approved. Draft copied — paste it in '+plat+' and send/post yourself.');window.open(dest,'_blank','noopener');};
        row.appendChild(ap);window.zevuProof&&window.zevuProof('post_draft',plat+' draft saved for approval',dest);},opts.saveLabel||'Save draft');
@@ -289,12 +289,19 @@ const OPEN_SITES={
   claude:['Claude','https://claude.ai/'],naukri:['Naukri','https://www.naukri.com/'],indeed:['Indeed','https://in.indeed.com/']
 };
 function parseCommand(raw){
-  const text=String(raw||'').trim(); if(!text)return null;
-  const q=text.toLowerCase().replace(/\blinked\s+in\b/g,'linkedin').replace(/\bwhats\s+app\b/g,'whatsapp')
+  // Strip jaddo.js enrich prefixes ([Connectors on: ...] etc.) — they used
+  // to break command matching and fall through to the connectors text.
+  const text=String(raw||'').replace(/^(\[[^\]]*\]\s*)+/,'').trim(); if(!text)return null;
+  let q=text.toLowerCase().replace(/\blinked\s+in\b/g,'linkedin').replace(/\bwhats\s+app\b/g,'whatsapp')
     .replace(/\b(opean|opan|opne|oppan|openn)\b/g,'open').replace(/\b(broswer|broser|bowser|brower|browsery|browsry|brosery|browserr|browzer)\b/g,'browser')
     .replace(/\b(youtub|you\s*tube)\b/g,'youtube').replace(/\binsta\b/g,'instagram')
     .replace(/\bwww\./g,'').replace(/\b(youtube|google|linkedin|instagram|whatsapp|github|facebook|naukri|indeed|chatgpt|gemini|claude|gmail|x|twitter)\.(com|in|ai)\b/g,'$1')
     .replace(/[?.!]+$/,'').trim();
+  // Conversational/time fillers (incl. voice mishear "yesterday" for
+  // "yes today"): "Yesterday open Facebook" must still direct-open.
+  q=q.replace(/^(hey\s+)?(sri|sree|shri|jaddo|zevu)[,\s]+/,'')
+     .replace(/^((yesterday|today|now|please|pls|bro|yaa|anna|ok|okay|yes|directly|direct\s+ga|ippudu|ippude)[,\s]+)+/,'')
+     .replace(/\s+(yesterday|today|now|bro|yaa|please|pls|ippudu)$/,'').trim();
   // Strict: normal questions always go to chat, never create a draft card.
   if(/^(explain|what|how|why|when|where|who|which|describe|define|tell me|meaning|difference|complete sense)\b/.test(q))return null;
   // LinkedIn reply/message — explicit command only
@@ -304,8 +311,8 @@ function parseCommand(raw){
   }
   // Direct open: "opean youtube", "youtube open chey", "browser open gmail"
   const siteNames=Object.keys(OPEN_SITES).join('|');
-  const openM=q.match(new RegExp('^(please\\s+)?(?:open\\s+(?:the\\s+)?(?:browser\\s+)?|browser\\s+open\\s+(?:the\\s+)?)('+siteNames+')\\b'))
-    ||q.match(new RegExp('^('+siteNames+')\\s+open\\b'));
+  const openM=q.match(new RegExp('^(please\\s+)?(?:(?:open|connect|launch|start)\\s+(?:the\\s+)?(?:browser\\s+)?|browser\\s+open\\s+(?:the\\s+)?)('+siteNames+')\\b'))
+    ||q.match(new RegExp('^('+siteNames+')\\s+(?:open|connect)\\b'));
   if(openM){const s=OPEN_SITES[openM[2]||openM[1]];return {kind:'open',platform:s[0],dest:s[1]};}
   // Bare site name: "youtube", "google bro", "linkedin.com" -> direct open
   const bareM=q.match(new RegExp('^('+siteNames+')(\\s+(bro|yaa|please|chey|cheyyi|open))*$'));
@@ -317,16 +324,17 @@ function parseCommand(raw){
     return {kind:'post',title:'Mail reply draft',platform:'Gmail',topic:'Email reply',autoDraft:true,saveLabel:'Save mail draft',
       body:'Hello,\n\nThank you for your email. I am Kuruva Siva, an AI/ML Engineer and Data Scientist, and an immediate joiner. I appreciate the opportunity and I am available for the next steps. Please let me know a suitable time.\n\nBest regards,\nKuruva Siva\nPortfolio: https://shiva9555.github.io/kuruva-siva/'};
   }
-  // Instagram / WhatsApp message or post
-  if(/^(please\s+)?((draft|write|create|prepare|send|post)\s+(a\s+)?)?(instagram|whatsapp)\s+(post|caption|message|reply|draft)\b/.test(q)||/^post\s+on\s+(instagram|whatsapp)\b/.test(q)){
-    const platform=/instagram/.test(q)?'Instagram':'WhatsApp';
+  // Instagram / WhatsApp / Facebook / X / YouTube message or post
+  if(/^(please\s+)?((draft|write|create|prepare|send|post)\s+(a\s+)?)?(instagram|whatsapp|facebook|x|youtube)\s+(post|caption|message|reply|draft)\b/.test(q)||/^post\s+on\s+(instagram|whatsapp|facebook|x|youtube)\b/.test(q)){
+    const platform=/instagram/.test(q)?'Instagram':/facebook/.test(q)?'Facebook':/youtube/.test(q)?'YouTube':/(^|\s)x\s/.test(q)?'X':'WhatsApp';
     let topic=(text.match(/\b(?:about|on|for)\s+(.+)$/i)||[])[1]||'';
-    topic=topic.replace(/\b(on\s+)?(instagram|whatsapp)\b/ig,'').trim();
+    topic=topic.replace(/\b(on\s+)?(instagram|whatsapp|facebook|x|youtube)\b/ig,'').trim();
+    if(/^(a\s+)?(facebook\s+|instagram\s+|whatsapp\s+|x\s+|youtube\s+)?post$/i.test(topic))topic='';
     return {kind:'post',title:platform+' draft',platform,topic:topic||'Zevu AI update',autoDraft:true};
   }
   // LinkedIn / generic post
   if(/^(please\s+)?((draft|write|create|prepare)\s+(a\s+)?)?linkedin\s+(post|caption)\b/.test(q)||/^(draft|write|create)\s+(a\s+)?post\b/.test(q)||/^post\s+(on\s+)?(linkedin|instagram|whatsapp)\b/.test(q)){
-    const platform=/instagram/.test(q)?'Instagram':/whatsapp/.test(q)?'WhatsApp':'LinkedIn';
+    const platform=/instagram/.test(q)?'Instagram':/facebook/.test(q)?'Facebook':/whatsapp/.test(q)?'WhatsApp':'LinkedIn';
     let topic=(text.match(/\b(?:about|on|for)\s+(.+)$/i)||[])[1]||'';
     topic=topic.replace(/\b(on\s+)?(linkedin|instagram|whatsapp)\b/ig,'').trim();
     if(/^(a\s+)?(linkedin\s+)?post$/i.test(topic))topic='';
@@ -351,6 +359,7 @@ function parseCommand(raw){
 }
 function runCommand(text){
   const cmd=parseCommand(text); if(!cmd)return false;
+  text=String(text).replace(/^(\[[^\]]*\]\s*)+/,'').trim();
   const input=$('#input'); if(input){input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));}
   const home=$('#home'); if(home)home.style.display='none';
   const msgs=$('#msgs');

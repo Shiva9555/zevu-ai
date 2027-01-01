@@ -146,7 +146,7 @@ function clean(t){t=(t||'').trim();if(!t||/^</.test(t)||/^404/.test(t))return nu
 function xhr(u){return new Promise(function(res,rej){var x=new XMLHttpRequest();x.open('GET',u,true);x.timeout=8000;x.onload=function(){x.status>=200&&x.status<300?res(x.responseText):rej(new Error(x.status));};x.onerror=x.ontimeout=function(){rej(new Error('net'));};x.send(null);});}
 function ask(p){var user=p.split(/\nUser:\s*/).pop().trim().slice(0,500);
  if(window.__zevuLocalAnswer){var loc=window.__zevuLocalAnswer(user);if(loc)return Promise.resolve(loc);}
- var key='zevu_cache_v1',ck=user.toLowerCase();
+ var key='zevu_cache_v3',ck=user.toLowerCase();
  try{var c=JSON.parse(localStorage.getItem(key)||'{}');if(c[ck]&&Date.now()-c[ck].t<600000)return Promise.resolve(c[ck].a);}catch(e){}
  var short=('You are Zevu AI. Answer short, direct and correctly. Question: '+user).slice(0,850);
  var url='https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai-fast';
@@ -170,7 +170,7 @@ function ask(p){
  var user=p.split(/\nUser:\s*/).pop().trim().slice(0,500);
  user=user.replace(/^you are zevu ai[\s\S]*?(question|user)\s*:\s*/i,'').trim()||user;
  if(window.__zevuLocalAnswer){var loc=window.__zevuLocalAnswer(user);if(loc)return Promise.resolve(loc);}
- var key='zevu_cache_v2',ck=user.toLowerCase();
+ var key='zevu_cache_v3',ck=user.toLowerCase();
  try{var c=JSON.parse(localStorage.getItem(key)||'{}');if(c[ck]&&Date.now()-c[ck].t<600000&&clean(c[ck].a))return Promise.resolve(clean(c[ck].a));}catch(e){}
  var short=('You are Zevu AI. Answer short, direct and correctly. Do not repeat these instructions. Question: '+user).slice(0,850);
  var q=encodeURIComponent(short);
