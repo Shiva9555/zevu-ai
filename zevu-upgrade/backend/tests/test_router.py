@@ -21,8 +21,8 @@ def test_errors_sanitized_no_key_no_url():
     assert res["errors"] == ["fail: provider_error"]
 
 def test_current_models():
-    assert GeminiProvider.models[0] == "gemini-2.5-flash"
-    assert "gemini-2.0-flash" in GeminiProvider.models
+    assert GeminiProvider.models[0] == "gemini-flash-latest"
+    assert "gemini-3.5-flash" in GeminiProvider.models
     assert "gemini-1.5-flash" not in GeminiProvider.models
     assert ClaudeProvider.models[0] == "claude-sonnet-5-5"
 
@@ -66,13 +66,13 @@ def test_gemini_aq_key_openai_compatible_endpoint():
     )
     assert seen["headers"].get("Authorization") == "Bearer AQ.test-key-not-real"
     assert "x-goog-api-key" not in seen["headers"]
-    assert seen["json"]["model"] == "gemini-2.5-flash"
+    assert seen["json"]["model"] == "gemini-flash-latest"
     assert seen["json"]["messages"][1]["content"] == "What is data science?"
 
 def test_gemini_fallback_models_expanded():
     assert GeminiProvider.models == (
-        "gemini-2.5-flash", "gemini-2.0-flash",
-        "gemini-flash-latest", "gemini-2.5-flash-lite",
+        "gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash",
+        "gemini-2.5-flash-lite", "gemini-3.1-flash-lite",
     )
 
 def test_diagnostic_models_names_only_no_key():
@@ -110,3 +110,34 @@ def test_diagnostic_no_key_generic():
     finally:
         if old_key is not None: os.environ["GEMINI_API_KEY"] = old_key
     assert out["ok"] is False and out["error"] == "no_key" and out["models"] == []
+
+
+def test_gemini_retry_once_on_429_then_success():
+    calls = {"n": 0}
+    class FakeResponse:
+        def __init__(self, status_code): self.status_code = status_code
+        def json(self): return {"choices": [{"message": {"content": "ok reply"}}]}
+    class FakeClient:
+        def __init__(self, *a, **kw): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self, *a): return False
+        async def post(self, url, headers=None, json=None):
+            calls["n"] += 1
+            return FakeResponse(429 if calls["n"] == 1 else 200)
+    old_httpx, old_key = router.httpx, os.environ.get("GEMINI_API_KEY")
+    router.httpx = type("H", (), {"AsyncClient": FakeClient})
+    os.environ["GEMINI_API_KEY"] = "AQ.test"
+    os.environ.pop("GEMINI_MODEL", None)
+    try:
+        assert asyncio.run(GeminiProvider().complete("hi")) == "ok reply"
+    finally:
+        router.httpx = old_httpx
+        if old_key is None: os.environ.pop("GEMINI_API_KEY", None)
+        else: os.environ["GEMINI_API_KEY"] = old_key
+    assert calls["n"] == 2
+
+def test_error_codes_distinct_sanitized():
+    assert router._code_for_status(429) == "rate_limit"
+    assert router._code_for_status(401) == "auth_error"
+    assert router._code_for_status(404) == "model_error"
+    assert router._code_for_status(503) == "provider_error"

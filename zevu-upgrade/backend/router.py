@@ -3,6 +3,7 @@
 Security: API keys are sent only in headers, never in URLs. Errors returned
 to clients are short generic codes only -- no URLs, keys, or provider bodies.
 """
+import asyncio
 import os
 
 try:
@@ -26,9 +27,9 @@ def _code_for_status(status: int) -> str:
     if status == 404:
         return "model_error"
     if status == 429:
-        return "rate_limited"
+        return "rate_limit"
     if status >= 500:
-        return "provider_unavailable"
+        return "provider_error"
     return "request_error"
 
 
@@ -71,10 +72,11 @@ class GeminiProvider(Provider):
     name = "gemini"
     # Current models first; env GEMINI_MODEL overrides the first choice.
     models = (
-        "gemini-2.5-flash",
-        "gemini-2.0-flash",
         "gemini-flash-latest",
+        "gemini-3.5-flash",
+        "gemini-2.5-flash",
         "gemini-2.5-flash-lite",
+        "gemini-3.1-flash-lite",
     )
     # OpenAI-compatible endpoint. New AQ.-style Gemini keys can 404 on the
     # native generateContent endpoint with x-goog-api-key; Bearer auth on
@@ -94,7 +96,8 @@ class GeminiProvider(Provider):
         models.extend(m for m in self.models if m not in models)
         last_code = "provider_error"
         async with httpx.AsyncClient(timeout=30) as c:
-            for model in models:
+          for model in models:
+            for attempt in range(2):
                 try:
                     r = await c.post(
                         self.base_url + "chat/completions",
@@ -115,7 +118,10 @@ class GeminiProvider(Provider):
                     )
                     if r.status_code >= 400:
                         last_code = _code_for_status(r.status_code)
-                        continue
+                        if attempt == 0 and (r.status_code == 429 or r.status_code >= 500):
+                            await asyncio.sleep(0.5)
+                            continue
+                        break
                     data = r.json()
                     text = (
                         data["choices"][0]["message"]["content"] or ""
@@ -123,9 +129,13 @@ class GeminiProvider(Provider):
                     if text:
                         return text
                     last_code = "empty_reply"
+                    break
                 except Exception as e:  # never surface raw error (may contain URL/key)
                     last_code = _safe_code(e)
-                    continue
+                    if attempt == 0 and last_code in ("timeout", "provider_error"):
+                        await asyncio.sleep(0.5)
+                        continue
+                    break
         raise ProviderError(last_code)
 
 
@@ -146,7 +156,8 @@ class ClaudeProvider(Provider):
         models.extend(m for m in self.models if m not in models)
         last_code = "provider_error"
         async with httpx.AsyncClient(timeout=30) as c:
-            for model in models:
+          for model in models:
+            for attempt in range(2):
                 try:
                     r = await c.post(
                         "https://api.anthropic.com/v1/messages",
