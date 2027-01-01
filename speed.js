@@ -84,3 +84,6 @@ document.addEventListener('click',function(e){
  if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'microphone'}).then(function(p){if(p.state==='denied'){toast('Microphone is blocked for this site. Tap the lock/tune icon left of the address > Site settings > Microphone > Allow, then reload.',12000);}else start();}).catch(start);}else start();
 },true);
 })();
+
+/* Load Zevu agent layer: connectors, voice auto-send+speak, code fix, agent actions */
+(function(){var s=document.createElement('script');s.src='agent.js?v=1';s.defer=true;document.body.appendChild(s);})();
