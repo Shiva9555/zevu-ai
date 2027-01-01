@@ -92,12 +92,28 @@ def _post_intent(msg):
     topic = _clean_subj(re.sub(r"\b(create|make|write|post|chey|cheyyi|pettu|share|linkedin|instagram|facebook|threads|youtube|on|about)\b"," ",m))
     return platform, topic or "Data Science and AI learning"
 
+_SITES={"google":"https://www.google.com","youtube":"https://www.youtube.com","gmail":"https://mail.google.com","drive":"https://drive.google.com","google drive":"https://drive.google.com","google maps":"https://maps.google.com","maps":"https://maps.google.com","calendar":"https://calendar.google.com","docs":"https://docs.google.com","linkedin":"https://www.linkedin.com","github":"https://github.com","instagram":"https://www.instagram.com","facebook":"https://www.facebook.com","twitter":"https://x.com","x":"https://x.com","whatsapp":"https://web.whatsapp.com","chatgpt":"https://chatgpt.com","gemini":"https://gemini.google.com","claude":"https://claude.ai","naukri":"https://www.naukri.com","indeed":"https://www.indeed.com","internshala":"https://internshala.com","amazon":"https://www.amazon.in","flipkart":"https://www.flipkart.com","wikipedia":"https://www.wikipedia.org","stackoverflow":"https://stackoverflow.com","render":"https://dashboard.render.com","cloudflare":"https://dash.cloudflare.com"}
+_TYPO_OPEN={"opean":"open","opan":"open","opn":"open","oppan":"open","openn":"open","broswer":"browser","broser":"browser","browsr":"browser","borwser":"browser","youtub":"youtube","yutube":"youtube","yotube":"youtube","yt":"youtube","gogle":"google","goggle":"google","googl":"google","linkdin":"linkedin","instgram":"instagram","insta":"instagram","facbook":"facebook","gitub":"github","watsapp":"whatsapp","chatgtp":"chatgpt"}
 def _browse_intent(msg):
-    u = re.search(r"https?://[^\s]+", msg)
-    if u: return u.group(0)
-    m = re.match(r"\s*(open|browse|chupinchu)\s+(\w[\w.-]*)\s*(site|website)?\s*"+_FILLER+r"?\s*$", msg.lower())
-    if m and m.group(2) not in ("task","job","post","chat"): return m.group(2)
-    return None
+    # Typo tolerant: "OPEAN GOOGLE BROS WER YAA" / "youtube open chey" -> full URL, never definition.
+    raw=msg.strip(); u=re.search(r"https?://[^\s]+", raw)
+    m=re.sub(r"\bbros\s+wer\b|\bbro\s+swer\b","browser",raw.lower()); m=re.sub(r"\b[a-z]+\b", lambda w:_TYPO_OPEN.get(w.group(0),w.group(0)), m.strip(" .!?"))
+    m=re.sub(r"\s+"," ",m)
+    if re.match(r"(what|why|how|who|when|where|which|explain|define|meaning|tell me about)\b",m): return None
+    if u and (m==u.group(0).lower() or re.search(r"\b(open|browse|go|visit|launch|chupinchu)\b",m)): return u.group(0)
+    mm=re.match(r"(?:please\s+|just\s+)?(?:open|browse|go to|visit|launch|chupinchu)\s+(.+)$",m) or re.match(r"(.+?)\s+(?:open|browse)(?:\s+(?:chey|cheyyi|cheya|kavali|bro|yaa|ya|please|ippudu|now))*$",m)
+    if not mm: return None
+    target=re.sub(r"\b(bro|yaa|ya|please|pls|just|ippudu|now|ok|okay|chey|cheyyi|cheya|kavali|site|website|webpage|page|app|the|a|an|me|naaku|naku)\b"," ",mm.group(1))
+    target=re.sub(r"\s+"," ",target).strip()
+    if not target or target=="browser": return _SITES["google"]
+    target=re.sub(r"\s+browser$","",target).strip() or "google"
+    if target in ("task","tasks","chat","settings","goals","library","feed","ideas","connectors","tools","plans","home","main chat","side chat"): return None
+    if target in _SITES: return _SITES[target]
+    dom=target.replace(" ","")
+    if re.fullmatch(r"[a-z0-9-]+(\.[a-z]{2,})+",dom): return "https://"+dom
+    if re.fullmatch(r"[a-z0-9-]+",dom): return "https://www."+dom+".com"
+    from urllib.parse import quote_plus
+    return "https://www.google.com/search?q="+quote_plus(target)
 
 def _task_intent(msg):
     m = msg.strip().lower()
@@ -401,6 +417,14 @@ async def chat(data: ChatIn):
         reply = f"Task saved: {task['title']} (due {task['due']})."
         save_chat(data.user_id, data.message, reply)
         return {"reply": reply, "task": task, "provider": "tasks"}
+    _bt=_browse_intent(data.message)
+    if _bt:
+        from browser_tool import fetch_page
+        try:
+            page=fetch_page(_bt); summ=str(page.get('summary',''))[:700]; title=str(page.get('title','Page'))[:160]
+            return {"reply":f"Opened in new tab bro \U0001f310\n{_bt}\n\n**{title}**\n{summ}","provider":"browse","open_url":_bt,"errors":[]}
+        except Exception:
+            return {"reply":f"Open here bro \U0001f310\n{_bt}","provider":"browse","open_url":_bt,"errors":[]}
     # External-action intents become drafts, never direct sends.
     if "draft an email" in m or "send email" in m:
         draft = store.create("send_email", {"to":"hr@example.com","subject":"Application — Kuruva Siva",
@@ -416,16 +440,6 @@ async def chat(data: ChatIn):
     if post:
         draft = social.make_post_draft(data.user_id, post[0], post[1])
         return {"reply": f"{post[0].title()} post draft ready bro. Check and approve.", "draft": draft, "provider": "guardrail"}
-    browse_target = _browse_intent(data.message)
-    if browse_target and browse_target.startswith("http"):
-        from browser_tool import fetch_page
-        try:
-            page = fetch_page(browse_target)
-            return {"reply": f"{page.get('title','Page')}\n\n{page.get('summary','')}", "provider": "browse", "errors": []}
-        except Exception:
-            return {"reply": "That page did not open bro. Check link, try again.", "provider": "browse", "errors": []}
-    if browse_target:
-        return {"reply": f"Open here bro: https://www.{browse_target}.com", "provider": "browse", "errors": []}
     if _job_draft_intent(m):
         draft = jobs.make_application_draft(data.user_id, "Example Company", "Data Scientist Fresher")
         return {"reply":"Job draft ready bro. Check company/role and approve.","draft":draft,"provider":"guardrail"}
@@ -437,7 +451,7 @@ async def chat(data: ChatIn):
         return {"reply": reply, "image_url": image_url, "provider": provider, "errors": []}
     # Fast path: clear chat/explain/what/how -> direct AI, NO classifier.
     _fast = bool(re.match(r"\s*(explain|what|why|how|who|when|where|which|tell me|define|meaning|difference|cheppu|vivaram|ardham)\b", m)) or m.strip() in ("explain","explain me","explain bro","cheppu")
-    _action_words = bool(re.search(r"\b(apply|post|open|browse|task|remind|pic|picture|image|photo|video|music|song|paata|kavali|ravalli|ivvu|chupinchu|chey|pettu)\b", m))
+    _action_words = bool(re.search(r"\b(apply|post|open|opean|browse|broswer|task|remind|pic|picture|image|photo|video|music|song|paata|kavali|ravalli|ivvu|chupinchu|chey|pettu)\b", m))
     # Classifier ONLY ambiguous action words, never clear chat.
     if not _fast and _action_words and len(data.message.split()) <= 10:
         gi = await _gemini_intent(data.message)
