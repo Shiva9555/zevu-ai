@@ -26,17 +26,17 @@ body::after{content:'';position:fixed;inset:auto 0 0 0;height:46vh;z-index:-1;po
 .zv2chips button{background:#ffffff12;border:1px solid #ffffff26;color:#eee;border-radius:999px;padding:8px 13px;font-size:12.5px;cursor:pointer}
 .zv2chips button{background:rgba(8,14,32,.66);backdrop-filter:blur(10px)}.zv2chips button:hover{background:#1248d8aa;border-color:#38bdf8}`;
 document.head.appendChild(css);
-const badge=document.createElement('div');badge.className='zv2badge';badge.textContent='Zevu AI v3.1 · checking live status…';document.body.appendChild(badge);
+const badge=document.createElement('div');badge.className='zv2badge';badge.textContent='Zevu AI v3.2 · checking live status…';document.body.appendChild(badge);
 fetch('https://zevu-ai.onrender.com/health').then(r=>r.json()).then(h=>{
  const conn=(h.connectors||[]).filter(c=>c.status&&c.status!=='not_configured').length;
- badge.textContent='Zevu AI v3.1 · '+(h.aiConfigured?'Gemini live ✓':'AI key pending')+' · worker '+(h.browserWorkerConfigured?'live ✓':'pending')+' · connectors '+conn+' connected';
+ badge.dataset.live='Zevu AI v3.2 · Model: '+(localStorage.getItem('zevu_model')||'Zevu Spark')+' · '+(h.aiConfigured?'Gemini live ✓':'AI key pending')+' · worker '+(h.browserWorkerConfigured?'live ✓':'pending')+' · connectors '+conn+' connected';badge.textContent=badge.dataset.live;
  window.ZevuHealth=h;
-}).catch(()=>{badge.textContent='Zevu AI v3.1 · backend waking up…';});
+}).catch(()=>{badge.textContent='Zevu AI v3.2 · backend waking up…';});
 function chips(){
  const home=document.querySelector('#home');if(!home||home.querySelector('.zv2chips'))return;
  const wrap=document.createElement('div');wrap.className='zv2chips';
  ['Apply for a job TCS Data Scientist','LinkedIn post about Zevu AI','LinkedIn message reply','Mail reply draft','Instagram post about AI','WhatsApp message draft','✦ Task loop: apply TCS'].forEach(t=>{
-  const b=document.createElement('button');b.textContent=t;b.onclick=()=>{if(t.startsWith('✦'))return runTask('Apply for a job TCS Data Scientist',['gmail','drive']);const i=document.querySelector('#input');if(i){i.value=t;i.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#send')?.click();}};wrap.appendChild(b);});
+  const b=document.createElement('button');b.textContent=t;b.onclick=()=>{if(t.startsWith('✦'))return runTask('Apply for a job TCS Data Scientist',[]);const i=document.querySelector('#input');if(i){i.value=t;i.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#send')?.click();}};wrap.appendChild(b);});
  home.appendChild(wrap);
 }
 new MutationObserver(chips).observe(document.body,{childList:true,subtree:true});chips();
@@ -49,7 +49,7 @@ async function runTask(goal,connected){
  card.style.cssText='position:fixed;right:12px;bottom:126px;z-index:60;width:min(420px,92vw);background:#111318ee;color:#e6e8ee;border:1px solid #7c3aed88;border-radius:14px;padding:14px;font-size:13px;backdrop-filter:blur(10px);max-height:70vh;overflow:auto';
  card.innerHTML='<b>Zevu Task</b> · running…';document.body.appendChild(card);
  try{
-  const r=await fetch(API+'/v1/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:'siva_01',user_goal:goal,connected_apps:connected||['gmail','drive']})});
+  const r=await fetch(API+'/v1/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:'siva_01',user_goal:goal,connected_apps:connected||[]})});
   const t=await r.json();if(!r.ok)throw new Error(t.error||('HTTP '+r.status));
   const esc=x=>String(x||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const render=(task,note)=>{card.innerHTML=
@@ -101,7 +101,7 @@ async function refreshPanel(){
  let h=null;try{h=await (await fetch(API3+'/health')).json();window.ZevuHealth=h;}catch(e){}
  const st={};(h&&h.connectors||[]).forEach(c=>st[c.id]=c.status);
  const row=(on,name,sub,btn)=>'<div class="zv3row"><span class="zv3dot'+(on?' on':'')+'"></span><div><b>'+name+'</b><small>'+sub+'</small></div>'+(btn||'')+'</div>';
- panel.innerHTML='<button class="zv3x" aria-label="Close panel">✕</button><h3>🌐 Zevu Browser v3.1</h3><p>'+(h?'Backend live · '+(h.aiConfigured?'Gemini ✓':'AI key pending')+' · worker '+(h.browserWorkerConfigured?'live ✓':'pending'):'Backend waking up… refresh chey.')+'<br>Direct post/send ki connector connect kavali — draft + approval eppudu untundi.</p>'
+ panel.innerHTML='<button class="zv3x" aria-label="Close panel">✕</button><h3>🌐 Zevu Browser v3.2</h3><p>'+(h?'Backend live · '+(h.aiConfigured?'Gemini ✓':'AI key pending')+' · worker '+(h.browserWorkerConfigured?'live ✓':'pending'):'Backend waking up… refresh chey.')+'<br>Direct post/send ki connector connect kavali — draft + approval eppudu untundi.</p>'
   +row(!!(h&&h.aiConfigured),'✦ Gemini AI',h&&h.aiConfigured?'Live replies working':'Key pending')
   +row(!!(h&&h.browserWorkerConfigured),'🌐 Browser worker',h&&h.browserWorkerConfigured?'Live · reachable':'Pending')
   +CONN3.map(([id,name])=>{const s=st[id]||'not_configured';const on=s!=='not_configured';

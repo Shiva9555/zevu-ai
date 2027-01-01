@@ -58,7 +58,7 @@ function buildOrbit(){
  applyPrefs();return true;
 }
 /* --- Tabs: Feed, Ideas, Goals, Library, WhatsApp --- */
-var TABS=[['feed','📰 Feed'],['ideas','💡 Ideas'],['goals','🎯 Goals'],['library','📚 Library'],['whatsapp','💬 WhatsApp']];
+var TABS=[['ideas','💡 Ideas'],['whatsapp','💬 WhatsApp']]; /* single dock: Feed/Goals/Library already in index tabs — no duplicates */
 function buildTabs(){
  var tabs=$('.tabs');if(!tabs||$('[data-zo-tab]'))return false;
  var sample=$('button',tabs);

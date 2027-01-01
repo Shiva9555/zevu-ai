@@ -73,7 +73,7 @@
 
   var css = document.createElement('style');
   css.textContent =
-    '#jvOrb{position:fixed;left:16px;bottom:96px;z-index:9998;width:62px;height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.65);cursor:pointer;padding:0;overflow:hidden;background:#1b2a6b;box-shadow:0 0 0 0 rgba(96,165,250,.55),0 10px 28px rgba(0,0,0,.45);animation:jvPulse 2.6s infinite}' +
+    '#jvOrb{position:fixed;left:292px;bottom:150px;z-index:35;width:62px;height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.65);cursor:pointer;padding:0;overflow:hidden;background:#1b2a6b;box-shadow:0 0 0 0 rgba(96,165,250,.55),0 10px 28px rgba(0,0,0,.45);animation:jvPulse 2.6s infinite}@media(max-width:860px){#jvOrb{left:14px;bottom:150px}}' +
     '#jvOrb img{width:100%;height:100%;object-fit:cover;display:block}' +
     '#jvOrb.wake{border-color:#34d399}' +
     '@keyframes jvPulse{0%{box-shadow:0 0 0 0 rgba(96,165,250,.55),0 10px 28px rgba(0,0,0,.45)}70%{box-shadow:0 0 0 18px rgba(96,165,250,0),0 10px 28px rgba(0,0,0,.45)}100%{box-shadow:0 0 0 0 rgba(96,165,250,0),0 10px 28px rgba(0,0,0,.45)}}' +
