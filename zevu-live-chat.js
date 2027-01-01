@@ -23,21 +23,6 @@
     var r = await fetch(API + '/browse?url=' + encodeURIComponent(url));
     return r.json().catch(function(){ return {ok:false}; });
   };
-  function addButtons(){
-    if(document.getElementById('zevu-tools')) return;
-    var d=document.createElement('div'); d.id='zevu-tools';
-    d.style.cssText='position:fixed;right:12px;bottom:84px;z-index:9999;display:flex;gap:8px';
-    d.innerHTML='<button id="zevu-google" style="padding:10px 14px;border-radius:999px;border:0;background:#0f766e;color:#fff;font-weight:700">Connect Google</button><button id="zevu-browse" style="padding:10px 14px;border-radius:999px;border:0;background:#1e3a5f;color:#fff;font-weight:700">Browse</button>';
-    document.body.appendChild(d);
-    document.getElementById('zevu-google').onclick=window.zevuConnectGoogle;
-    document.getElementById('zevu-browse').onclick=async function(){
-      var url=prompt('Paste website link'); if(!url) return;
-      var out=await window.zevuBrowse(url);
-      alert(out.ok ? ((out.title||'Page')+'\n\n'+(out.summary||'')) : 'Could not open page');
-    };
-    if(new URLSearchParams(location.search).get('connected')==='google') alert('Google connected');
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',addButtons); else addButtons();
   // Warm up free Render instance so first chat is faster.
   try { fetch(API + '/health').catch(function () {}); } catch (e) {}
 })();
@@ -56,12 +41,16 @@
   function add(){
     if(document.getElementById('zevu-actions'))return;
     var d=document.createElement('div');d.id='zevu-actions';
-    d.style.cssText='position:fixed;left:12px;bottom:84px;z-index:9999;display:flex;gap:8px;flex-wrap:wrap;max-width:70vw';
-    d.innerHTML='<button id="za-job" style="padding:10px 14px;border-radius:999px;border:0;background:#7c3aed;color:#fff;font-weight:700">Apply Job</button><button id="za-li" style="padding:10px 14px;border-radius:999px;border:0;background:#0a66c2;color:#fff;font-weight:700">Create LinkedIn Post</button><button id="za-soc" style="padding:10px 14px;border-radius:999px;border:0;background:#db2777;color:#fff;font-weight:700">Social Post</button>';
+    d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:9999;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:96vw;overflow-x:auto;padding:4px';
+    var B='padding:10px 14px;border-radius:999px;border:0;color:#fff;font-weight:700;white-space:nowrap;flex:0 0 auto';
+    d.innerHTML='<button id="za-job" style="'+B+';background:#7c3aed">Apply Job</button><button id="za-li" style="'+B+';background:#0a66c2">Create LinkedIn Post</button><button id="za-soc" style="'+B+';background:#db2777">Social Post</button><button id="zevu-google" style="'+B+';background:#0f766e">Connect Google</button><button id="zevu-browse" style="'+B+';background:#1e3a5f">Browse</button>';
     document.body.appendChild(d);
     d.querySelector('#za-job').onclick=async function(){var c=prompt('Company');if(!c)return;var r=prompt('Role','Data Scientist Fresher');var u=prompt('Apply URL (optional)')||'';var out=await post('/jobs/apply/draft',{user_id:'siva',company:c,role:r,apply_url:u});window.zevuApprovalCard(out.draft,'/jobs/apply/approve');};
     d.querySelector('#za-li').onclick=async function(){var t=prompt('Post topic/text');if(!t)return;var out=await post('/social/post/draft',{user_id:'siva',platform:'linkedin',text:t});window.zevuApprovalCard(out.draft,'/social/post/approve');};
     d.querySelector('#za-soc').onclick=async function(){var p=prompt('Platform: linkedin/instagram/facebook/threads/x/youtube','instagram');var t=prompt('Post text');if(!t)return;var out=await post('/social/post/draft',{user_id:'siva',platform:p,text:t});if(out.draft)window.zevuApprovalCard(out.draft,'/social/post/approve');else alert(JSON.stringify(out));};
+    d.querySelector('#zevu-google').onclick=window.zevuConnectGoogle;
+    d.querySelector('#zevu-browse').onclick=async function(){var url=prompt('Paste website link');if(!url)return;var out=await window.zevuBrowse(url);alert(out.ok?((out.title||'Page')+'\n\n'+(out.summary||'')):'Could not open page');};
+    if(new URLSearchParams(location.search).get('connected')==='google')alert('Google connected');
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();
 })();

@@ -1,5 +1,6 @@
 """Zevu AI backend — async FastAPI."""
 import os, re
+from urllib.parse import quote
 from datetime import date, timedelta
 from dotenv import load_dotenv
 load_dotenv()
@@ -74,6 +75,40 @@ def _job_draft_intent(m):
     return bool(re.search(r"\bapply\s+(to|for|at)\s+[a-z0-9]", m)
                 and not re.search(r"\bapply\s+(to|for|at)\s+(data science |ai |ml )?(jobs?|roles?)\b", m))
 
+
+def _image_prompt(msg):
+    m=re.search(r"\b(create|generate|draw|make|paint)\b.*\b(picture|image|photo|drawing|art)\b\s*(of|on|for)?\s*(.*)",msg,re.I|re.S)
+    if not m: return None
+    subj=(m.group(4) or "").strip(" .!yaa") or "a beautiful scene"
+    return subj
+
+async def _gemini_image(prompt):
+    key=os.getenv("GEMINI_API_KEY")
+    if not key: return None
+    try:
+        import httpx
+    except Exception:
+        return None
+    for model in ("gemini-2.5-flash-image","gemini-3.1-flash-image"):
+        try:
+            async with httpx.AsyncClient(timeout=20) as c:
+                r=await c.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                    headers={"x-goog-api-key":key,"Content-Type":"application/json"},
+                    json={"contents":[{"parts":[{"text":f"Create an image: {prompt}"}]}]})
+            if r.status_code!=200: continue
+            for part in r.json()["candidates"][0]["content"]["parts"]:
+                d=part.get("inlineData") or part.get("inline_data")
+                if d and d.get("data"):
+                    return f"data:{d.get('mimeType','image/png')};base64,{d['data']}"
+        except Exception:
+            continue
+    return None
+
+async def _make_image(prompt):
+    url=await _gemini_image(prompt)
+    if url: return url,"gemini-image"
+    return "https://image.pollinations.ai/prompt/"+quote(prompt+" , high quality, detailed")+"?width=1024&height=1024&nologo=true","pollinations-image"
+
 @app.post("/chat")
 async def chat(data: ChatIn):
     m = data.message.lower()
@@ -91,6 +126,12 @@ async def chat(data: ChatIn):
     if _job_draft_intent(m):
         draft = jobs.make_application_draft(data.user_id, "Example Company", "Data Scientist Fresher")
         return {"reply":"I prepared a job application draft. Approve only if company and role are correct.","draft":draft,"provider":"guardrail"}
+    prompt = _image_prompt(data.message)
+    if prompt:
+        image_url, provider = await _make_image(prompt)
+        reply = f"Here is your picture: {prompt}\n\n![{prompt}]({image_url})"
+        save_chat(data.user_id, data.message, f"Image created: {prompt}")
+        return {"reply": reply, "image_url": image_url, "provider": provider, "errors": []}
     result = await route_chat(data.message, get_memory(data.user_id))
     save_chat(data.user_id, data.message, result["reply"])
     return result
