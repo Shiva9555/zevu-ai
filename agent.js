@@ -22,8 +22,9 @@ body{background:#262624}.main{background:#262624}.side{background:#1f1e1d}
 .agentbar button{background:#30302e;color:#f0eadf;border:1px solid #4a463d;border-radius:999px;padding:11px 18px;font-size:14.5px;font-weight:600;cursor:pointer;transition:.15s}
 .agentbar button:hover{border-color:#d97757;transform:translateY(-1px);background:#38352f}
 .agent-note{text-align:center;color:#9a958a;font-size:12.5px;margin:10px 0 0}
-.zevu-modal{position:fixed;inset:0;background:#000a;z-index:90;display:grid;place-items:center;padding:18px}
-.zevu-card{background:#2b2a27;border:1px solid #4a463d;border-radius:22px;max-width:560px;width:100%;max-height:88dvh;overflow:auto;padding:24px;color:#f0eadf;box-shadow:0 24px 70px #000c}
+.zevu-inline{position:relative;background:#2b2a27;border:1px solid #4a463d;border-radius:18px;max-width:640px;width:100%;padding:18px;color:#f0eadf;margin:8px 0}
+.zevu-x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:50%;border:1px solid #5a554b;background:transparent;color:#f0eadf;font-size:18px;cursor:pointer;line-height:1}
+.zevu-card{background:transparent;border:0;width:100%;padding:0;color:#f0eadf}
 .zevu-card h2{font-family:Georgia,serif;font-weight:500;margin:0 0 6px;font-size:26px}
 .zevu-card p{color:#b8b2a6;font-size:13.5px;line-height:1.55}
 .zevu-card label{display:block;font-size:13px;font-weight:700;margin:14px 0 6px}
@@ -51,16 +52,19 @@ function homePolish(){
 }
 
 /* ---- Agent actions: create project / job apply / post draft ---- */
-function modal(title,sub,fields,onSave,saveLabel){
-  document.querySelector('.zevu-modal')?.remove();
-  const m=document.createElement('div');m.className='zevu-modal';
-  m.innerHTML='<div class="zevu-card" role="dialog" aria-label="'+esc(title)+'"><h2>'+esc(title)+'</h2><p>'+esc(sub)+'</p>'+fields+
-   '<div class="zevu-out"></div><div class="zevu-row"><button class="save">'+esc(saveLabel)+'</button><button class="ghost close">Close</button></div></div>';
-  document.body.appendChild(m);
-  m.querySelector('.close').onclick=()=>m.remove();
-  m.addEventListener('click',e=>{if(e.target===m)m.remove()});
+function inlineCard(title,sub,fields,onSave,saveLabel){
+  const home=$('#home'); if(home)home.style.display='none';
+  const msgs=$('#msgs'); if(!msgs)return document.createElement('div');
+  msgs.style.display='flex';
+  const row=document.createElement('div');row.className='row';
+  row.innerHTML='<div class="ava"><img src="jaddo-avatar.webp" alt="Jaddo" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></div><div class="ans" style="flex:1;min-width:0"></div>';
+  const m=document.createElement('div');m.className='zevu-inline';
+  m.innerHTML='<button type="button" class="zevu-x" aria-label="Close draft">×</button><div class="zevu-card" aria-label="'+esc(title)+'"><h2>'+esc(title)+'</h2><p>'+esc(sub)+'</p>'+fields+
+   '<div class="zevu-out"></div><div class="zevu-row"><button class="save">'+esc(saveLabel)+'</button></div></div>';
+  row.querySelector('.ans').appendChild(m);msgs.appendChild(row);
+  m.querySelector('.zevu-x').onclick=()=>row.remove();
   m.querySelector('.save').onclick=()=>onSave(m);
-  m.querySelector('input,textarea,select')?.focus();
+  row.scrollIntoView({behavior:'smooth',block:'end'});
   return m;
 }
 function showOut(m,text){const o=m.querySelector('.zevu-out');o.style.display='block';o.textContent=text;return o}
@@ -93,7 +97,7 @@ function agentAction(kind,opts={}){
     toast('Edit the '+(kind==='sql'?'SQL':'Java')+' code, then press send — Zevu will fix it.'); return;
   }
   if(kind==='project'){
-    modal('Create project','Zevu saves the project on this device and drafts a starter plan.',
+    inlineCard('Create project','Zevu saves the project on this device and drafts a starter plan.',
      '<label>Project name</label><input id="z-name" placeholder="e.g. Portfolio website"><label>Goal</label><textarea id="z-goal" rows="3" placeholder="What should this project achieve?"></textarea>',
      m=>{const name=m.querySelector('#z-name').value.trim(),goal=m.querySelector('#z-goal').value.trim();
        if(!name)return toast('Give the project a name first.');
@@ -104,7 +108,7 @@ function agentAction(kind,opts={}){
   if(kind==='job'){
     const history=store('zevu_applications',[]);
     const histHtml=history.length?'<div class="zevu-history"><h3>Saved applications ('+history.length+')</h3>'+history.slice(0,5).map(a=>'<div><b>'+esc(a.role)+'</b>'+(a.co?' at '+esc(a.co):'')+'<br><small>'+new Date(a.at).toLocaleString()+(a.approved?' · Approved to open careers':' · Draft saved')+'</small></div>').join('')+'</div>':'';
-    const m=modal('Apply for a job','Zevu drafts your application for your review. Nothing is submitted without your approval.',
+    const m=inlineCard('Apply for a job','Zevu drafts your application for your review. Nothing is submitted without your approval.',
      '<label>Job title *</label><input id="z-role" placeholder="e.g. AI/ML Engineer" autocomplete="off"><label>Company *</label><input id="z-co" placeholder="Company name" autocomplete="off"><label>Your strengths</label><textarea id="z-sk" rows="3">Python, Machine Learning, Generative AI, Data Science, SQL</textarea><div class="zevu-err" role="alert"></div>'+histHtml,
      m=>{
        const roleEl=m.querySelector('#z-role'),coEl=m.querySelector('#z-co'),skEl=m.querySelector('#z-sk'),err=m.querySelector('.zevu-err');
@@ -137,7 +141,7 @@ function agentAction(kind,opts={}){
     if(opts.autoDraft&&opts.role&&opts.company)m.querySelector('.save').click();
   }
   if(kind==='post'){
-    const m=modal(opts.title||'Draft a post','Zevu saves the draft on this device so you can review and post it yourself.',
+    const m=inlineCard(opts.title||'Draft a post','Zevu saves the draft on this device so you can review and post it yourself.',
      '<label>Platform</label><select id="z-plat"><option>LinkedIn</option><option>Instagram</option><option>WhatsApp</option><option>Gmail</option></select><label>Topic</label><input id="z-topic" placeholder="What is the post about?"><label>Draft</label><textarea id="z-body" rows="5" placeholder="Write or generate your post…"></textarea>',
      m=>{const plat=m.querySelector('#z-plat').value,topic=m.querySelector('#z-topic').value.trim();let body=m.querySelector('#z-body').value.trim();
        if(!body&&topic)body='Excited to share: '+topic+' 🚀\n\nLearning, building, and growing one step at a time.\n\n#BuildInPublic #ZevuAI';
@@ -270,13 +274,13 @@ function voice(){
 }
 
 
-/* ---- Chat commands: directly open prefilled agent modals ---- */
+/* ---- Chat commands: inline draft cards in chat (no modal) ---- */
 const KNOWN_ROLES=['AI/ML Engineer','Machine Learning Engineer','GenAI Engineer','Generative AI Engineer','Data Scientist','Data Analyst','AI Engineer','ML Engineer','Python Developer','Backend Developer','Software Engineer','Full Stack Developer','Frontend Developer','DevOps Engineer','Data Engineer','Business Analyst'];
 const titleCase=s=>s.replace(/\b\w/g,c=>c.toUpperCase()).replace(/\bAi\b/g,'AI').replace(/\bMl\b/g,'ML').replace(/\bGenai\b/g,'GenAI');
 function parseCommand(raw){
   const text=String(raw||'').trim(); if(!text)return null;
   const q=text.toLowerCase().replace(/[?.!]+$/,'').trim();
-  // Strict: normal questions always go to chat, never open a draft modal.
+  // Strict: normal questions always go to chat, never create a draft card.
   if(/^(explain|what|how|why|when|where|who|which|describe|define|tell me|meaning|difference|complete sense)\b/.test(q))return null;
   // LinkedIn reply/message — explicit command only
   if(/^(please\s+)?((draft|write|create|prepare|give|send)\s+(a\s+)?)?linkedin\s+(message\s+|dm\s+)?reply\b/.test(q)||/^(draft|write|create|prepare)\s+(a\s+)?reply\s+(for|to)\s+linkedin\b/.test(q)){
@@ -329,8 +333,8 @@ function runCommand(text){
     const me=document.createElement('div');me.className='row me';me.innerHTML='<div class="bubble">'+esc(text)+'</div>';msgs.appendChild(me);
     const row=document.createElement('div');row.className='row';
     const msg=cmd.kind==='job'
-      ? 'Opening your '+(cmd.company?cmd.company+' ':'')+(cmd.role?cmd.role+' ':'')+'application draft — review it, then approve to open the official careers page.'
-      : 'Opening your '+cmd.platform+' draft — review it, then approve to open '+cmd.platform+'.';
+      ? 'Your '+(cmd.company?cmd.company+' ':'')+(cmd.role?cmd.role+' ':'')+'application draft is below — review it, then approve to open the official careers page.'
+      : 'Your '+cmd.platform+' draft is below — copy it, or approve to open '+cmd.platform+'.';
     row.innerHTML='<div class="ava"><img src="jaddo-avatar.webp" alt="Jaddo" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></div><div class="ans"><p>'+esc(msg)+'</p></div>';
     msgs.appendChild(row);row.scrollIntoView({behavior:'smooth',block:'end'});
   }
