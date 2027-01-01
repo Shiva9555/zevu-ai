@@ -276,25 +276,27 @@ const titleCase=s=>s.replace(/\b\w/g,c=>c.toUpperCase()).replace(/\bAi\b/g,'AI')
 function parseCommand(raw){
   const text=String(raw||'').trim(); if(!text)return null;
   const q=text.toLowerCase().replace(/[?.!]+$/,'').trim();
-  // LinkedIn reply/message
-  if(/linkedin/.test(q)&&/(reply|message|dm|respond)/.test(q)&&!/(post|caption)/.test(q)){
+  // Strict: normal questions always go to chat, never open a draft modal.
+  if(/^(explain|what|how|why|when|where|who|which|describe|define|tell me|meaning|difference|complete sense)\b/.test(q))return null;
+  // LinkedIn reply/message — explicit command only
+  if(/^(please\s+)?((draft|write|create|prepare|give|send)\s+(a\s+)?)?linkedin\s+(message\s+|dm\s+)?reply\b/.test(q)||/^(draft|write|create|prepare)\s+(a\s+)?reply\s+(for|to)\s+linkedin\b/.test(q)){
     return {kind:'post',title:'LinkedIn message reply',platform:'LinkedIn',topic:'Message reply',autoDraft:true,saveLabel:'Save reply draft',
       body:'Hi, thank you for reaching out. I am Kuruva Siva, an AI/ML Engineer and Data Scientist, and an immediate joiner. I am interested in the opportunity. Please share the next steps.\n\nPortfolio: https://shiva9555.github.io/kuruva-siva/'};
   }
   // Mail reply / email draft
-  if(/\b(mail|email|gmail)\b/.test(q)&&/(reply|draft|write|send|respond)/.test(q)){
+  if(/^(please\s+)?((draft|write|create|prepare|send)\s+(a\s+)?)?(mail|email|gmail)\s+(reply|draft)\b/.test(q)||/^(reply|respond)\s+to\s+(this\s+|the\s+)?(mail|email)\b/.test(q)){
     return {kind:'post',title:'Mail reply draft',platform:'Gmail',topic:'Email reply',autoDraft:true,saveLabel:'Save mail draft',
       body:'Hello,\n\nThank you for your email. I am Kuruva Siva, an AI/ML Engineer and Data Scientist, and an immediate joiner. I appreciate the opportunity and I am available for the next steps. Please let me know a suitable time.\n\nBest regards,\nKuruva Siva\nPortfolio: https://shiva9555.github.io/kuruva-siva/'};
   }
   // Instagram / WhatsApp message or post
-  if(/(instagram|whatsapp)/.test(q)&&/(post|caption|message|reply|draft|content)/.test(q)){
+  if(/^(please\s+)?((draft|write|create|prepare|send|post)\s+(a\s+)?)?(instagram|whatsapp)\s+(post|caption|message|reply|draft)\b/.test(q)||/^post\s+on\s+(instagram|whatsapp)\b/.test(q)){
     const platform=/instagram/.test(q)?'Instagram':'WhatsApp';
     let topic=(text.match(/\b(?:about|on|for)\s+(.+)$/i)||[])[1]||'';
     topic=topic.replace(/\b(on\s+)?(instagram|whatsapp)\b/ig,'').trim();
     return {kind:'post',title:platform+' draft',platform,topic:topic||'Zevu AI update',autoDraft:true};
   }
   // LinkedIn / generic post
-  if((/linkedin/.test(q)&&/(post|caption|content)/.test(q))||/^(draft|write|create)\s+(a\s+)?post\b/.test(q)||/^post\s+(on\s+)?(linkedin|instagram|whatsapp)\b/.test(q)){
+  if(/^(please\s+)?((draft|write|create|prepare)\s+(a\s+)?)?linkedin\s+(post|caption)\b/.test(q)||/^(draft|write|create)\s+(a\s+)?post\b/.test(q)||/^post\s+(on\s+)?(linkedin|instagram|whatsapp)\b/.test(q)){
     const platform=/instagram/.test(q)?'Instagram':/whatsapp/.test(q)?'WhatsApp':'LinkedIn';
     let topic=(text.match(/\b(?:about|on|for)\s+(.+)$/i)||[])[1]||'';
     topic=topic.replace(/\b(on\s+)?(linkedin|instagram|whatsapp)\b/ig,'').trim();
@@ -302,7 +304,7 @@ function parseCommand(raw){
     return {kind:'post',title:platform+' post draft',platform,topic:topic||'My AI and Data Science journey',autoDraft:true};
   }
   // Job apply
-  const isApply=/\bapply\b/.test(q)||/\bjob\s+apply\b/.test(q);
+  const isApply=/^(please\s+|i want to\s+|directly\s+)?(apply|job\s+apply)\b/.test(q);
   if(isApply){
     let company='',role='';
     const companies=Object.keys(CAREERS).sort((a,b)=>b.length-a.length);

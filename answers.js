@@ -71,11 +71,11 @@
     if (/who are you|your name|what are you|about zevu|about jaddo/.test(q)) return 'who';
     if (/price|pricing|plan|plans|cost|subscription|₹|199|499|899|1499|1,499/.test(q)) return 'pricing';
     if (/^(connect linkedin|linkedin connect|connect to linkedin)$/.test(q)) return 'connectors';
-    if (/linkedin/.test(q) && /(post|caption|content)/.test(q)) return 'linkedinPost';
+    if (/^(draft|write|create|prepare|post)\b.*linkedin.*(post|caption)|^linkedin (post|caption)\b/.test(q)) return 'linkedinPost';
     if (/linkedin/.test(q) && /(connection note|connect note|connection request|invite note)/.test(q)) return 'linkedinConnect';
-    if (/linkedin/.test(q)) return 'linkedinReply';
-    if (/(message|dm) reply|reply (to )?(this |the )?message|reply draft/.test(q)) return 'linkedinReply';
-    if (/connector|connect gmail|connect drive|connect instagram|connect whatsapp|connect linkedin|gmail|google drive/.test(q)) return 'connectors';
+    if (/^linkedin (message |dm )?reply\b|^(draft|write|create|prepare) (a )?reply (for|to) linkedin\b/.test(q)) return 'linkedinReply';
+    if (/^(message|dm) reply|reply (to )?(this |the )?message|reply draft/.test(q)) return 'linkedinReply';
+    if (/connector|connect (gmail|drive|instagram|whatsapp|linkedin|google drive)\b/.test(q)) return 'connectors';
     if (/\bjobs?\b|job apply|apply job|fresher job|hiring|vacancy/.test(q)) return 'jobs';
     if (/settings|password|secure|privacy/.test(q)) return 'settings';
     if (/^(code|write code|help.*code|coding help)$/.test(q)) return 'codeHelp';
