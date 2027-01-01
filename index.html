@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache,no-store,must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171717"><meta name="description" content="Zevu AI — dark, fast AI chat by KURUVA SIVA."><title>Zevu AI</title><script>(function(){try{if(localStorage.getItem('zevu-cache-v41'))return;localStorage.setItem('zevu-cache-v41','1');setTimeout(function(){location.reload()},600);if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})})}if(window.caches){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})})}}catch(e){}})();</script><link rel="icon" href="favicon.ico?v=11" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=11"><link rel="icon" type="image/svg+xml" href="favicon.svg?v=11"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=11"><link rel="manifest" href="manifest.webmanifest?v=11">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache,no-store,must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171717"><meta name="description" content="Zevu AI — dark, fast AI chat by KURUVA SIVA."><title>Zevu AI</title><script>(function(){try{if(localStorage.getItem('zevu-cache-v42'))return;localStorage.setItem('zevu-cache-v42','1');setTimeout(function(){location.reload()},600);if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})})}if(window.caches){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})})}}catch(e){}})();</script><link rel="icon" href="favicon.ico?v=11" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=11"><link rel="icon" type="image/svg+xml" href="favicon.svg?v=11"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=11"><link rel="manifest" href="manifest.webmanifest?v=11">
 <style>
 *{box-sizing:border-box}html,body{height:100%}body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#212121;color:#ececec;-webkit-font-smoothing:antialiased}button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}a{color:#e8a184}.app{display:flex;height:100dvh;overflow:hidden}
 .side{width:272px;flex:0 0 272px;background:#000;border-right:1px solid #2a2a2a;display:flex;flex-direction:column;padding:14px 10px;z-index:40;transition:.22s}.logo{display:flex;align-items:center;gap:10px;padding:4px 10px 14px;font-weight:700;font-size:19px}.mark{width:34px;height:34px;border-radius:10px;object-fit:cover;box-shadow:0 2px 10px #14b8a640}.new{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:11px;background:#2a2a2a;border:1px solid #383838;font-weight:600;font-size:14px}.new:hover{background:#333;border-color:#d97757}.new span{color:#e8a184;font-size:18px}.nav{margin-top:8px;display:flex;flex-direction:column;gap:1px}.nav button,.hist button{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 11px;border-radius:9px;font-size:14px;color:#d6d6d6;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nav button:hover,.hist button:hover,.nav button.on,.hist button.on{background:#2a2a2a;color:#fff}.label{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#8e8e8e;padding:18px 11px 6px}.hist{flex:1;overflow-y:auto;min-height:40px}.empty{font-size:13px;color:#8e8e8e;padding:5px 11px;line-height:1.5}.sidefoot{border-top:1px solid #2a2a2a;padding-top:8px}.user{display:flex;align-items:center;gap:10px;padding:8px 11px;font-size:13.5px}.ava2{width:30px;height:30px;border-radius:50%;background:#d97757;display:grid;place-items:center;font-weight:700;color:#fff;font-size:13px}
@@ -40,9 +40,9 @@
 <div style="display:flex;gap:10px;flex-wrap:wrap;padding:6px 11px;font-size:12px"><a href="#" data-zlink="Privacy">Privacy</a><a href="#" data-zlink="Terms">Terms</a><a href="#" data-zlink="Help">Help</a><a href="#" data-zlink="Logout">Logout</a></div><div style="padding:2px 11px;font-size:12px;color:#8e8e8e">Google: <span data-google-status>Not connected</span></div><div class="user"><div class="ava2">S</div><div><b>KURUVA SIVA</b><div id="profileModel" style="color:#8e8e8e;font-size:12px">Zevu Spark · Free</div></div></div>
 </div></aside><div class="scrim" id="scrim"></div>
 <main class="main">
-<header class="top"><button class="burger" id="burger" aria-label="Open sidebar">☰</button><button class="pill" id="modelBtn" aria-label="Choose model"><span class="dot"></span><span id="modelLabel">Zevu Spark</span> ▾</button><div class="plusmenu modelmenu" id="modelMenu"></div><div class="headcenter"><img src="jaddo-avatar.webp?v=11" alt="Jaddo"><span class="namepill">Jaddo</span><span class="statuspill" id="jaddoStatus"><span class="sdot"></span><span id="jaddoStatusText">Ready</span></span></div><span class="sp"></span><button class="invitepill" id="callBtn">📞 Invite</button></header>
+<header class="top"><button class="burger" id="burger" aria-label="Open sidebar">☰</button><button class="pill" id="modelBtn" aria-label="Choose model"><span class="dot"></span><span id="modelLabel">Zevu Spark</span> ▾</button><div class="plusmenu modelmenu" id="modelMenu"></div><div class="headcenter"><span class="jaddo3d mini"><span class="ring r1"></span><span class="core">✦</span></span><span class="namepill">Jaddo</span><span class="statuspill" id="jaddoStatus"><span class="sdot"></span><span id="jaddoStatusText">Ready</span></span></div><span class="sp"></span><button class="invitepill" id="callBtn">📞 Invite</button></header>
 <div class="scroll" id="scroll"><div class="wrap">
-<section id="home"><div class="hero"><img class="zv2spark" style="width:64px;height:64px;object-fit:contain" src="zevu-logo.webp" alt="Zevu"><h1>Let's jump in, Siva</h1><p>Ask anything — jobs, code, posts, mail.</p></div>
+<section id="home"><div class="hero"><div class="jaddo3d" aria-label="Jaddo"><span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span><span class="core">✦</span><span class="orbitdot"></span></div><h1>Let's jump in, Siva</h1><p>Ask anything — jobs, code, posts, mail.</p></div>
 </section>
 <section class="msgs" id="msgs"></section>
 <section class="view" id="view-projects"><h2>Projects</h2><p class="sub">Organize chats, files and instructions in one place.</p><div class="grid" id="projectGrid"></div></section>
@@ -67,7 +67,7 @@
 <button data-create="Create a design poster for ">🎨 Design</button>
 <button data-create="Create a book PDF on ">📕 Create book</button>
 </div><style>/*zevu v40 toolbar*/#plusMenu{min-width:240px;max-height:min(62dvh,520px);overflow-y:auto;z-index:60}#plusMenu .pmhd{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9a9a9a;padding:8px 12px 3px;font-weight:700}</style>
-<div class="bar"><button class="iconbtn" id="plus" aria-label="Add attachment">+</button><button class="pill" id="modelBtn2" style="font-size:12px;padding:5px 10px">⚡ <span id="modelLabel2">Zevu Spark</span> ▾</button><span class="sp"></span><button class="iconbtn" id="mic" aria-label="Voice input">🎙</button><button class="send" id="send" disabled aria-label="Send">↑</button></div>
+<div id="modelChips" aria-label="AI models"><button type="button" data-chip="Zevu Spark" data-mid="zevu-spark">⚡ Zevu</button><button type="button" data-chip="Gemini" data-mid="gemini">✦ Gemini</button><button type="button" data-chip="Claude" data-mid="claude">◐ Claude</button><button type="button" data-chip="ChatGPT" data-mid="chatgpt">◎ ChatGPT</button></div><div class="bar"><button class="iconbtn" id="plus" aria-label="Add attachment">+</button><button class="pill" id="modelBtn2" style="font-size:12px;padding:5px 10px">⚡ <span id="modelLabel2">Zevu Spark</span> ▾</button><span class="sp"></span><button class="iconbtn" id="mic" aria-label="Voice input">🎙</button><button class="send" id="send" disabled aria-label="Send">↑</button></div>
 </div></div>
 
 <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden>
@@ -397,7 +397,7 @@ ensureDrawer();injectBtn();new MutationObserver(injectBtn).observe(document.body
 window.addEventListener('storage',function(e){if(e.key===AK)renderDrawer()});
 console.log('zevu v21 google-pkce approvals-drawer');
 })();</script>
-<script type="module" src="zevu-boot.js?v=35"></script><script>/* zevu v23 model-switcher + drawer-escape + debug */
+<script type="module" src="zevu-boot.js?v=42"></script><script>/* zevu v23 model-switcher + drawer-escape + debug */
 (function(){
 var OPTIONS=[{id:'zevu-spark',label:'Zevu Spark'},{id:'gemini',label:'Gemini'},{id:'claude',label:'Claude'},{id:'chatgpt',label:'ChatGPT'},{id:'muse-agent',label:'Muse Agent'}];
 var LABEL2ID={'Zevu Spark':'zevu-spark','Zevu Pro':'zevu-spark','Gemini':'gemini','Claude':'claude','ChatGPT':'chatgpt','Muse Spark':'muse-agent','Muse Agent':'muse-agent'};
@@ -584,4 +584,36 @@ async function start(){
 window.ZevuVoiceStart=start;
 if(orb)orb.onclick=function(e){e.preventDefault();start()};
 if(mic)mic.onclick=function(e){e.preventDefault();start()};
-console.log('zevu v41 voice permission+errors+auto-send')})();</script></body></html>
+console.log('zevu v41 voice permission+errors+auto-send')})();</script>
+<style>/*zevu v42 3d+gradient+chips*/
+body{background:radial-gradient(900px 500px at 85% -10%,#7c3aed33,transparent 60%),radial-gradient(800px 500px at 10% 110%,#0ea5e933,transparent 60%),#14141c}
+.main{background:radial-gradient(700px 420px at 50% 0%,#8b5cf622,transparent 65%),linear-gradient(180deg,#191923,#14141c)}
+.side{background:linear-gradient(180deg,#101018,#0b0b12)}
+.hero h1{background:linear-gradient(92deg,#fff,#c4b5fd 45%,#67e8f9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.box{background:linear-gradient(#23232f,#23232f) padding-box,linear-gradient(120deg,#38bdf8,#a78bfa,#f472b6,#fbbf24) border-box;border:1.5px solid transparent;box-shadow:0 14px 44px #000a,0 0 34px #8b5cf633;backdrop-filter:blur(14px)}
+.comp{background:linear-gradient(transparent,#14141c 38%)}
+.pill{background:linear-gradient(120deg,#2b2b3d,#23232f);border-color:#ffffff22}
+.send{background:linear-gradient(135deg,#38bdf8,#a78bfa,#f472b6)!important;color:#fff!important;box-shadow:0 6px 20px #a78bfa66}
+.jaddo3d{position:relative;width:96px;height:96px;margin:0 auto 14px;perspective:600px;transform-style:preserve-3d;animation:jfloat 3.4s ease-in-out infinite}
+.jaddo3d .core{position:absolute;inset:24px;display:grid;place-items:center;font-size:34px;color:#fff;border-radius:32% 68% 62% 38%/45% 40% 60% 55%;background:radial-gradient(circle at 30% 25%,#fff,#f9a8d4 32%,#a78bfa 62%,#0ea5e9);box-shadow:inset -10px -12px 24px #0006,inset 8px 10px 18px #fff9,0 18px 38px #8b5cf677;animation:jblob 6s ease-in-out infinite;text-shadow:0 2px 12px #7c3aed}
+.jaddo3d .ring{position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:#67e8f9;border-right-color:#f472b6;transform:rotateX(68deg);animation:jring 5s linear infinite;filter:drop-shadow(0 0 8px #a78bfa)}
+.jaddo3d .r2{inset:8px;border-top-color:#fbbf24;border-right-color:#38bdf8;transform:rotateY(68deg);animation-duration:7s;animation-direction:reverse}
+.jaddo3d .r3{inset:16px;border-top-color:#a78bfa;border-right-color:#34d399;animation-duration:9s}
+.jaddo3d .orbitdot{position:absolute;left:50%;top:-3px;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#f472b6);box-shadow:0 0 16px #f472b6;transform-origin:0 51px;animation:jorbit 3.2s linear infinite}
+.jaddo3d.mini{width:34px;height:34px;margin:0;display:inline-block;vertical-align:middle}
+.jaddo3d.mini .core{inset:8px;font-size:13px}
+@keyframes jfloat{50%{transform:translateY(-8px) rotateX(8deg) rotateY(-10deg)}}
+@keyframes jring{to{transform:rotateX(68deg) rotateZ(360deg)}}
+@keyframes jblob{50%{border-radius:62% 38% 40% 60%/55% 62% 38% 45%;transform:rotate(12deg) scale(1.06)}}
+@keyframes jorbit{to{transform:rotate(360deg)}}
+#zevuOrb{transform-style:preserve-3d;box-shadow:0 10px 24px #8b5cf677,inset -6px -8px 14px #0005,inset 5px 6px 12px #fff8}
+#modelChips{display:flex;gap:7px;flex-wrap:wrap;padding:2px 14px 8px}
+#modelChips button{padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:700;color:#d6d6e6;background:#ffffff10;border:1px solid #ffffff22;transition:.18s}
+#modelChips button:hover{transform:translateY(-1px);border-color:#a78bfa}
+#modelChips button.on{color:#fff;background:linear-gradient(120deg,#0ea5e9,#8b5cf6,#ec4899);border-color:transparent;box-shadow:0 6px 18px #8b5cf655}
+@media(prefers-reduced-motion:reduce){.jaddo3d,.jaddo3d *{animation:none!important}}
+</style>
+<script>(function(){var chips=[].slice.call(document.querySelectorAll('#modelChips button'));function paint(){var cur='Zevu Spark';try{cur=localStorage.getItem('zevu_model')||cur}catch(e){}chips.forEach(function(b){b.classList.toggle('on',b.dataset.chip===cur)})}
+chips.forEach(function(b){b.onclick=function(){try{curModel=b.dataset.chip;localStorage.setItem('zevu_model',b.dataset.chip);localStorage.setItem('zevu_active_model_v1',b.dataset.mid)}catch(e){}window.ZevuModelId=b.dataset.mid;window.ZevuModel=b.dataset.chip;['modelLabel','modelLabel2'].forEach(function(k){var el=document.getElementById(k);if(el)el.textContent=b.dataset.chip});var pm=document.getElementById('profileModel');if(pm)pm.textContent=b.dataset.chip+' · Free';if(typeof renderModels==='function')try{renderModels()}catch(e){}paint();var inp=document.getElementById('input');if(inp)inp.focus()}});
+document.addEventListener('zevu:model-changed',paint);setTimeout(paint,300);paint();console.log('zevu v42 3d jaddo + model chips')})();</script>
+</body></html>
