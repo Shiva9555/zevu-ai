@@ -109,11 +109,23 @@ def _job_draft_intent(m):
     return bool(re.search(r"\b[a-z][a-z0-9]+\s+ki\s+apply\b", m) or re.match(r"\s*apply\s+(?!jobs?\b|chey\b)[a-z][a-z0-9]+\s*(chey|bro|yaa)?\s*$", m))
 
 
+def _norm_typos(m):
+    for a,b in [("creaete","create"),("craete","create"),("creat ","create "),("generat ","generate "),("genrate","generate"),("pictur ","picture "),("picure","picture"),("piture","picture"),("imge","image"),("photoo","photo"),("draww","draw"),("mak ","make ")]:
+        m=m.replace(a,b)
+    return m
+
 def _image_prompt(msg):
-    m = msg.strip().lower()
+    m = _norm_typos(msg.strip().lower())
     x = re.search(r"\b(create|generate|draw|make|paint|show|give|chupinchu)\b.*\b(picture|image|photo|drawing|art)\b\s*(of|on|for)?\s*(.*)", m, re.S)
-    if x: return _clean_subj(x.group(4)) or "a beautiful scene"
-    x = re.match(r"(.+?)\s+(picture|image|photo)\s*(ivvu|chey|kavali)?\s*$", m)
+    if x:
+        s=_clean_subj(x.group(4))
+        if not s: s=_clean_subj(re.sub(r"\b(create|generate|draw|make|paint|show|give|picture|image|photo|drawing|art)\b"," ",m))
+        return s or "a beautiful scene"
+    x = re.search(r"\b(picture|image|photo|drawing)\b\s*(of|on|for)?\s*(.+)$", m)
+    if x and not re.search(_NOT_IMAGE, x.group(3)):
+        s=_clean_subj(re.sub(r"\b(create|make|draw|generate|show|give)\b"," ",x.group(3)))
+        if s: return s
+    x = re.match(r"(.+?)\s+(picture|image|photo)\s*(ivvu|chey|kavali)?\s*"+_FILLER+r"?\s*$", m)
     if x and not re.search(_NOT_IMAGE, x.group(1)): return _clean_subj(x.group(1))
     # "mango anta ravalli" / "mango kavali" / "mango chupinchu": subject + Telugu want word
     x = re.match(r"(.+?)\s+"+_TELUGU_WANT+r"\s*"+_FILLER+r"?\s*$", m)
@@ -166,6 +178,12 @@ async def chat(data: ChatIn):
         draft = store.create("send_email", {"to":"hr@example.com","subject":"Application — Kuruva Siva",
             "body":"Respected Sir/Madam, I am Kuruva Siva, Aspiring Data Scientist. Please find my resume attached. Thank you."})
         return {"reply":"I made an email draft. Please check and approve — nothing is sent yet.","draft":draft,"provider":"guardrail"}
+    prompt = _image_prompt(data.message)
+    if prompt and not _post_intent(data.message) and not _job_draft_intent(m):
+        image_url, provider = await _make_image(prompt)
+        reply = f"Here is your picture: {prompt}\n\n![{prompt}]({image_url})"
+        save_chat(data.user_id, data.message, f"Image created: {prompt}")
+        return {"reply": reply, "image_url": image_url, "provider": provider, "errors": []}
     post = _post_intent(data.message)
     if post:
         draft = social.make_post_draft(data.user_id, post[0], post[1])
