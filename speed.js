@@ -3,7 +3,7 @@
 'use strict';
 var TIMEOUT=45000, origFetch=window.fetch.bind(window);
 /* Spark favicon (no Z) */
-['icon','apple-touch-icon','shortcut icon'].forEach(function(rel){var l=document.querySelector("link[rel='"+rel+"']")||document.createElement('link');l.rel=rel;l.type='image/webp';l.href='zevu-logo.webp?v=2';document.head.appendChild(l);});
+['icon','apple-touch-icon','shortcut icon'].forEach(function(rel){var l=document.querySelector("link[rel='"+rel+"']")||document.createElement('link');l.rel=rel;l.type='image/webp';l.href='favicon.ico?v=3';document.head.appendChild(l);});
 /* preconnect so first reply skips DNS/TLS */
 ['https://text.pollinations.ai','https://api.llm7.io'].forEach(function(h){var l=document.createElement('link');l.rel='preconnect';l.href=h;l.crossOrigin='anonymous';document.head.appendChild(l);});
 /* default to instant display (typing animation alone added ~10-20s) */
