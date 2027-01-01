@@ -68,14 +68,14 @@
 <div class="setrow"><div><b>Recents</b><span id="recentCount"></span></div><button class="danger" id="clearRecents">Clear recents</button></div>
 <div class="setrow"><div><b>About</b><span>Fast replies powered by Pollinations AI. Photos &amp; files stay in your browser.</span></div></div>
 <button class="closebtn" id="closeSettings">Done</button></div></div>
-<script>
+<script>window.addEventListener('error',function(e){document.title='Zevu AI';var h=document.querySelector('.hint');if(h)h.textContent='Error: '+e.message});</script><script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-let chats=JSON.parse(localStorage.getItem('zevu_chats')||'[]'),current=null,atts=[],enterSend=true;
+let chats=[];try{chats=JSON.parse(localStorage.getItem('zevu_chats_v2')||'[]');if(!Array.isArray(chats))chats=[]}catch(e){chats=[]}let current=null,atts=[],enterSend=true;]'),current=null,atts=[],enterSend=true;
 const projects=[['🚀','Zevu AI','The app itself — UI, features and roadmap.'],['🎓','Studies','Notes, summaries and exam prep.'],['💼','Work','Emails, plans and documents.'],['＋','New project','Start a fresh project space.']];
 const artifacts=[['✦','Landing page','HTML artifact from Code'],['📄','Study notes','Document artifact'],['&lt;/&gt;','To-do app','JavaScript artifact'],['🎨','Poster idea','Creative artifact']];
 function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function md(t){let h=esc(t).replace(/```(\w*)\n([\s\S]*?)```/g,(m,l,c)=>'<pre>'+c+'</pre>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');return h.split(/\n{2,}/).map(p=>p.startsWith('<pre>')?p:'<p>'+p.replace(/\n- /g,'<br>• ').replace(/\n/g,'<br>')+'</p>').join('')}
-function save(){localStorage.setItem('zevu_chats',JSON.stringify(chats.slice(0,30)));renderHist()}
+function save(){try{localStorage.setItem('zevu_chats_v2',JSON.stringify(chats.slice(0,30)))}catch(e){}renderHist()}
 function renderHist(){$('#hist').innerHTML=chats.length?chats.map((c,i)=>'<button data-chat="'+i+'" class="'+(current===i?'on':'')+'">💬 '+esc(c.title)+'</button>').join(''):'<div class="empty">No chats yet.<br>Your recents will appear here.</div>';$$('#hist button').forEach(b=>b.onclick=()=>openChat(+b.dataset.chat));$('#recentCount').textContent=chats.length+' saved chat'+(chats.length===1?'':'s')}
 function showView(v){['projects','code','artifacts'].forEach(x=>$('#view-'+x).style.display=x===v?'block':'none');if(v==='chat'){$('#home').style.display=current===null?'block':'none';$('#msgs').style.display=current===null?'none':'flex'}else{$('#home').style.display='none';$('#msgs').style.display='none'}$('#comp').style.display='block';$$('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===v));$('#side').classList.remove('open');$('#scrim').classList.remove('on');$('#scroll').scrollTop=0}
 $$('[data-view]').forEach(b=>b.onclick=()=>showView(b.dataset.view));
