@@ -1,0 +1,68 @@
+/* Zevu answers: instant correct local answers + API retry.
+   Loaded after speed.js. Definition questions about SQL, data science,
+   Python or Java are answered locally at once (no network, so they can
+   never show "AI unreachable"). Every other question still goes to the
+   APIs raced by speed.js (Pollinations + llm7), and that race is retried
+   twice with backoff before giving up. */
+(function () {
+  'use strict';
+  if (window.__zevuAnswers) return;
+  window.__zevuAnswers = 1;
+  var prevFetch = window.fetch.bind(window);
+
+  var A = {
+    sql: '**SQL (Structured Query Language)** is the standard language used to store, retrieve, update and delete data in relational databases, where data is organised in tables of rows and columns.\n\nKey commands:\n- SELECT - read data\n- INSERT - add new rows\n- UPDATE - change existing rows\n- DELETE - remove rows\n- CREATE / ALTER / DROP - manage tables\n\nExample:\n```sql\nSELECT name, marks FROM students WHERE marks > 80 ORDER BY marks DESC;\n```\nPopular SQL databases: MySQL, PostgreSQL, SQL Server, Oracle and SQLite.',
+    dataScience: '**Data science** is the field of extracting useful insights from data using statistics, programming and machine learning.\n\nWhat a data scientist does:\n- Collects and cleans data (SQL, Python, spreadsheets)\n- Explores and visualises it to find patterns\n- Builds models that predict or classify (machine learning)\n- Explains results so people can make decisions\n\nCommon tools: Python (pandas, NumPy, scikit-learn), SQL, Jupyter, Tableau / Power BI.\nIn short: data science turns raw data into answers and predictions.',
+    python: '**Python** is a high-level, easy-to-read programming language created by Guido van Rossum, known for its simple syntax and huge library ecosystem.\n\nUsed for:\n- Data science and machine learning (pandas, NumPy, scikit-learn)\n- Web backends (Django, Flask, FastAPI)\n- Automation and scripting\n- AI, testing and everyday tools\n\nExample:\n```python\nname = "Zevu"\nprint("Hello", name)\n```\nPython is dynamically typed and interpreted, so code runs line by line without a separate compile step.',
+    java: '**Java** is a high-level, object-oriented programming language created at Sun Microsystems (now Oracle). Java code compiles to bytecode and runs on the Java Virtual Machine (JVM), so the same program runs on Windows, macOS and Linux - "write once, run anywhere".\n\nUsed for:\n- Android apps\n- Large backend and enterprise systems (Spring Boot)\n- Banking and big-data tools\n\nExample:\n```java\npublic class Main {\n  public static void main(String[] args) {\n    System.out.println("Hello Zevu");\n  }\n}\n```'
+  };
+
+  // Only plain definition questions are answered locally, so requests like
+  // "write Python code to..." still go to the AI APIs.
+  function topic(q) {
+    q = String(q || '').toLowerCase().trim().replace(/[?.!]+$/, '').trim();
+    q = q.replace(/^(please\s+)?(what is|what's|whats|define|explain|tell me about|describe|introduction to|intro to|meaning of)\s+(the\s+)?/, '').trim();
+    q = q.replace(/\s+(full form|meaning|definition|used for|uses)$/, '').trim();
+    if (q === 'sql' || q === 'structured query language') return 'sql';
+    if (q === 'data science' || q === 'datascience') return 'dataScience';
+    if (q === 'python' || q === 'python language' || q === 'python programming') return 'python';
+    if (q === 'java' || q === 'java language' || q === 'java programming') return 'java';
+    return null;
+  }
+
+  function userText(url) {
+    try {
+      var p = decodeURIComponent(String(url).split('text.pollinations.ai/')[1].split('?')[0]);
+      var parts = p.split(/\nUser:\s*/);
+      return parts[parts.length - 1].trim();
+    } catch (e) { return ''; }
+  }
+
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  window.fetch = function (url, opt) {
+    var u = String((url && url.url) || url || '');
+    if (u.indexOf('text.pollinations.ai') < 0) return prevFetch(url, opt);
+    var t = topic(userText(u));
+    if (t) {
+      window.__zevuLocal = t;
+      return Promise.resolve(new Response(A[t], {
+        status: 200,
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      }));
+    }
+    // Retry the API race (Pollinations + llm7, via speed.js) twice.
+    var attempt = function (n) {
+      return prevFetch(url, opt).then(function (r) {
+        if (r && r.ok) return r;
+        throw new Error('AI HTTP ' + (r && r.status));
+      }).catch(function (e) {
+        if (n >= 2) throw e;
+        return wait(n === 0 ? 800 : 1600).then(function () { return attempt(n + 1); });
+      });
+    };
+    return attempt(0);
+  };
+
+  window.__zevuLocalAnswer = function (q) { var t = topic(q); return t ? A[t] : null; };
+})();
