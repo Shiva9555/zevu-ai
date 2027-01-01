@@ -350,12 +350,34 @@ def default_providers():
     return providers + [MockProvider()]
 
 
-async def route_chat(message: str, memory: str = "", providers=None) -> dict:
+MODEL_REGISTRY = {
+    "zevu-spark": ["gemini", "claude", "openai"],
+    "zevu-pro": ["gemini", "claude", "openai"],
+    "gemini": ["gemini", "claude", "openai"],
+    "claude": ["claude", "gemini", "openai"],
+    "chatgpt": ["openai", "gemini", "claude"],
+    "openai": ["openai", "gemini", "claude"],
+    "muse-agent": ["gemini", "claude", "openai"],
+    "muse": ["gemini", "claude", "openai"],
+}
+
+def normalize_model(model: str = "") -> str:
+    m = (model or "zevu-spark").strip().lower().replace(" ", "-").replace("_", "-")
+    aliases = {"zevu-spark": "zevu-spark", "spark": "zevu-spark", "pro": "zevu-pro",
+               "gpt": "chatgpt", "chat-gpt": "chatgpt", "muse-spark": "muse-agent",
+               "muse-wonder": "muse-agent", "muse-glimmer": "muse-agent"}
+    return aliases.get(m, m if m in MODEL_REGISTRY else "zevu-spark")
+
+async def route_chat(message: str, memory: str = "", providers=None, model: str = "") -> dict:
+    model_id = normalize_model(model)
+    if providers is None:
+        allp = {"gemini": GeminiProvider, "claude": ClaudeProvider, "openai": OpenAIProvider}
+        providers = [allp[x]() for x in MODEL_REGISTRY[model_id]] + [MockProvider()]
     errors = []
-    for p in providers or default_providers():
+    for p in providers:
         try:
             reply = await p.complete(message, memory)
-            return {"reply": reply, "provider": p.name, "errors": errors}
+            return {"reply": reply, "provider": p.name, "model": model_id, "errors": errors}
         except Exception as e:
             # Client-safe generic code only. Never include str(e) for
             # unknown errors -- it may contain URLs or credentials.

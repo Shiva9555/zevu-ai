@@ -31,6 +31,7 @@ class ChatIn(BaseModel):
     user_id: str = "siva"
     message: str
     history: list = []
+    model: str = "zevu-spark"
 class ApproveIn(BaseModel):
     hash: str
 class JobIn(BaseModel):
@@ -474,7 +475,7 @@ async def chat(data: ChatIn):
     else:
         _msg = data.message
     if _tel: _msg = _msg + " (Reply simple Telugu-English mix, detailed structured answer for definition/what/explain questions, direct. No warning, no filler ending.)"
-    result = await route_chat(_msg, (_ctx + get_memory(data.user_id)).strip())
+    result = await route_chat(_msg, (_ctx + get_memory(data.user_id)).strip(), model=getattr(data, "model", "zevu-spark"))
     save_chat(data.user_id, data.message, result["reply"])
     return result
 
