@@ -1,19 +1,37 @@
-/* Zevu AI v2.2 — trending background, live status, command hints */
+/* Zevu AI v2.3 — reference background: dark top, blue gradient bottom, spark hero */
 (function(){
 const css=document.createElement('style');css.textContent=`
-body::before{content:'';position:fixed;inset:0;z-index:-2;background:radial-gradient(900px 500px at 85% -10%,#7c3aed55,transparent 60%),radial-gradient(800px 500px at -10% 90%,#06b6d444,transparent 60%),radial-gradient(600px 400px at 50% 110%,#ec489933,transparent 60%),#0b0b10;animation:zv2bg 14s ease-in-out infinite alternate}
-@keyframes zv2bg{from{filter:hue-rotate(0deg) brightness(1)}to{filter:hue-rotate(35deg) brightness(1.15)}}
+body{background:#05070d!important}
+body::before{content:'';position:fixed;inset:0;z-index:-2;background:radial-gradient(1100px 620px at 50% 118%,#2f7bffcc,transparent 62%),radial-gradient(760px 420px at 88% 104%,#00c2ff66,transparent 60%),linear-gradient(180deg,#04060c 0%,#070b18 34%,#0a1430 54%,#0c2a7a 74%,#1248d8 90%,#1a5cff 100%);animation:zv2bg 12s ease-in-out infinite alternate}
+body::after{content:'';position:fixed;inset:auto 0 0 0;height:46vh;z-index:-1;pointer-events:none;background:linear-gradient(180deg,transparent,#1a5cff2e 55%,#2f7bff40);filter:blur(2px)}
+@keyframes zv2bg{from{filter:brightness(1) saturate(1)}to{filter:brightness(1.12) saturate(1.18)}}
+.main{background:transparent!important}
+.side{background:rgba(4,6,12,.72)!important;backdrop-filter:blur(16px);border-right-color:#ffffff14!important}
+.hero{padding-top:4vh}
+.hero h1{font-family:Inter,system-ui,sans-serif!important;font-weight:650!important;letter-spacing:-.02em;color:#fff;text-shadow:0 4px 34px #1a5cff66}
+.hero p{color:#c7d6ff!important}
+.zv2spark{display:block;width:58px;height:58px;object-fit:contain;margin:6px auto 14px;filter:drop-shadow(0 0 18px #38bdf8aa) drop-shadow(0 0 34px #f472b666);animation:zv2float 2.6s ease-in-out infinite}
+@keyframes zv2float{50%{transform:translateY(-7px) rotate(6deg) scale(1.06)}}
+.orbitwrap{transform:scale(.88);margin-bottom:2px}
+.card,.tile{background:rgba(10,16,34,.58)!important;border-color:#ffffff24!important;backdrop-filter:blur(14px)}
+.card:hover,.tile:hover{border-color:#38bdf8!important;box-shadow:0 10px 34px #1248d855}
+.pill,.invitepill,.statuspill,.namepill{background:rgba(10,16,34,.62)!important;border-color:#ffffff26!important;backdrop-filter:blur(12px)}
+.comp{background:linear-gradient(transparent,rgba(10,32,96,.55) 38%,rgba(18,72,216,.72))!important}
+.box{background:rgba(8,12,26,.78)!important;border-color:#ffffff2e!important;backdrop-filter:blur(18px);box-shadow:0 14px 44px #000a,0 0 0 1px #38bdf822}
+.tabs{background:rgba(5,10,28,.78)!important;border-top-color:#ffffff1c!important}
+.bubble{background:rgba(16,28,62,.72)!important}
+@media(prefers-reduced-motion:reduce){body::before,.zv2spark{animation:none}}
 .zv2badge{position:fixed;right:12px;bottom:86px;z-index:40;background:#ffffff14;border:1px solid #ffffff2a;color:#e9e9f2;border-radius:999px;padding:5px 11px;font-size:11px;backdrop-filter:blur(8px)}
 .zv2chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:14px auto 4px;max-width:760px;padding:0 14px}
 .zv2chips button{background:#ffffff12;border:1px solid #ffffff26;color:#eee;border-radius:999px;padding:8px 13px;font-size:12.5px;cursor:pointer}
-.zv2chips button:hover{background:#7c3aed66}`;
+.zv2chips button{background:rgba(8,14,32,.66);backdrop-filter:blur(10px)}.zv2chips button:hover{background:#1248d8aa;border-color:#38bdf8}`;
 document.head.appendChild(css);
-const badge=document.createElement('div');badge.className='zv2badge';badge.textContent='Zevu AI v2.2 · checking live status…';document.body.appendChild(badge);
+const badge=document.createElement('div');badge.className='zv2badge';badge.textContent='Zevu AI v2.3 · checking live status…';document.body.appendChild(badge);
 fetch('https://zevu-ai.onrender.com/health').then(r=>r.json()).then(h=>{
  const conn=(h.connectors||[]).filter(c=>c.status&&c.status!=='not_configured').length;
- badge.textContent='Zevu AI v2.2 · '+(h.aiConfigured?'Gemini live ✓':'AI key pending')+' · worker '+(h.browserWorkerConfigured?'live ✓':'pending')+' · connectors '+conn+' connected';
+ badge.textContent='Zevu AI v2.3 · '+(h.aiConfigured?'Gemini live ✓':'AI key pending')+' · worker '+(h.browserWorkerConfigured?'live ✓':'pending')+' · connectors '+conn+' connected';
  window.ZevuHealth=h;
-}).catch(()=>{badge.textContent='Zevu AI v2.2 · backend waking up…';});
+}).catch(()=>{badge.textContent='Zevu AI v2.3 · backend waking up…';});
 function chips(){
  const home=document.querySelector('#home');if(!home||home.querySelector('.zv2chips'))return;
  const wrap=document.createElement('div');wrap.className='zv2chips';
