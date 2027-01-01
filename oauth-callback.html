@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#121217"><title>Zevu AI — Google Connect</title>
+<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#121217;color:#f4f4f6;font-family:system-ui,sans-serif;padding:20px;box-sizing:border-box}
+.card{max-width:420px;width:100%;background:#181820;border:1px solid #2d2d37;border-radius:16px;padding:24px;display:grid;gap:12px}
+a{color:#f59e0b} .muted{opacity:.75;font-size:14px;line-height:1.5}</style></head>
+<body><main class="card"><h1 style="margin:0;font-size:22px">Google Connect</h1>
+<p id="msg" class="muted">Finishing secure sign-in…</p>
+<a href="./">← Back to Zevu AI</a></main>
+<script>
+(function(){
+ var PK='zevu_google_pkce_v1',API='https://zevu-ai-backend.onrender.com';
+ var REDIRECT='https://shiva9555.github.io/zevu-ai/oauth-callback.html';
+ var msg=document.getElementById('msg');
+ function fail(t){msg.textContent=t}
+ var q=new URLSearchParams(location.search);
+ if(q.get('error')){sessionStorage.removeItem(PK);fail('Google sign-in cancelled or failed bro. Nothing connected. Go back and tap Connect Google again.');return}
+ var code=q.get('code'),state=q.get('state');
+ var raw=sessionStorage.getItem(PK);sessionStorage.removeItem(PK);
+ if(!code){fail('No Google code received bro. Nothing connected.');return}
+ if(!raw){fail('Secure session missing/expired bro. Go back and tap Connect Google again.');return}
+ var saved;try{saved=JSON.parse(raw)}catch(e){fail('Secure session corrupt bro. Try Connect Google again.');return}
+ if(!state||state!==saved.state){fail('Security check failed (state mismatch). Nothing connected.');return}
+ if(Date.now()-saved.createdAt>10*60*1000){fail('Secure session expired bro. Try Connect Google again.');return}
+ fetch(API+'/auth/google/exchange',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({code:code,code_verifier:saved.codeVerifier,redirect_uri:REDIRECT})})
+ .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})})
+ .then(function(x){
+   if(x.ok&&x.d&&x.d.connected){msg.textContent='✅ Google connected bro! Go back to Zevu AI.'}
+   else fail('Google connect failed bro. '+(x.d&&x.d.detail?x.d.detail:'Check Render Google settings, then try again.'))
+ })
+ .catch(function(){fail('Backend slow/waking bro. Wait 30 seconds, then tap Connect Google again in Zevu.')});
+})();
+</script></body></html>

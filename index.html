@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache,no-store,must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171717"><meta name="description" content="Zevu AI — dark, fast AI chat by KURUVA SIVA."><title>Zevu AI</title><script>(function(){try{if(localStorage.getItem('zevu-cache-v20'))return;localStorage.setItem('zevu-cache-v20','1');setTimeout(function(){location.reload()},600);if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})})}if(window.caches){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})})}}catch(e){}})();</script><link rel="icon" href="favicon.ico?v=11" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=11"><link rel="icon" type="image/svg+xml" href="favicon.svg?v=11"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=11"><link rel="manifest" href="manifest.webmanifest?v=11">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache,no-store,must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171717"><meta name="description" content="Zevu AI — dark, fast AI chat by KURUVA SIVA."><title>Zevu AI</title><script>(function(){try{if(localStorage.getItem('zevu-cache-v21'))return;localStorage.setItem('zevu-cache-v21','1');setTimeout(function(){location.reload()},600);if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})})}if(window.caches){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})})}}catch(e){}})();</script><link rel="icon" href="favicon.ico?v=11" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=11"><link rel="icon" type="image/svg+xml" href="favicon.svg?v=11"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=11"><link rel="manifest" href="manifest.webmanifest?v=11">
 <style>
 *{box-sizing:border-box}html,body{height:100%}body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#212121;color:#ececec;-webkit-font-smoothing:antialiased}button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}a{color:#e8a184}.app{display:flex;height:100dvh;overflow:hidden}
 .side{width:272px;flex:0 0 272px;background:#000;border-right:1px solid #2a2a2a;display:flex;flex-direction:column;padding:14px 10px;z-index:40;transition:.22s}.logo{display:flex;align-items:center;gap:10px;padding:4px 10px 14px;font-weight:700;font-size:19px}.mark{width:34px;height:34px;border-radius:10px;object-fit:cover;box-shadow:0 2px 10px #14b8a640}.new{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:11px;background:#2a2a2a;border:1px solid #383838;font-weight:600;font-size:14px}.new:hover{background:#333;border-color:#d97757}.new span{color:#e8a184;font-size:18px}.nav{margin-top:8px;display:flex;flex-direction:column;gap:1px}.nav button,.hist button{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 11px;border-radius:9px;font-size:14px;color:#d6d6d6;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nav button:hover,.hist button:hover,.nav button.on,.hist button.on{background:#2a2a2a;color:#fff}.label{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#8e8e8e;padding:18px 11px 6px}.hist{flex:1;overflow-y:auto;min-height:40px}.empty{font-size:13px;color:#8e8e8e;padding:5px 11px;line-height:1.5}.sidefoot{border-top:1px solid #2a2a2a;padding-top:8px}.user{display:flex;align-items:center;gap:10px;padding:8px 11px;font-size:13.5px}.ava2{width:30px;height:30px;border-radius:50%;background:#d97757;display:grid;place-items:center;font-weight:700;color:#fff;font-size:13px}
@@ -272,10 +272,7 @@ function render(r){var c=document.createElement('section');c.className='zevu-app
 function create(o){var r={id:'apr_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),status:'pending',createdAt:new Date().toISOString(),
  type:o.type,title:o.title,subtitle:o.subtitle,scopes:o.scopes||[],url:o.url||''};var a=load();a.unshift(r);save(a);render(r);return r}
 window.zevuApprovalCard=create;
-function approveGoogle(r){fetch(API+'/auth/google/status').then(function(x){return x.json()}).then(function(d){
- if(d&&d.configured){setStatus(r.id,'approved','Opening Google sign-in…');window.open(API+'/auth/google/start','_blank')}
- else setStatus(r.id,'approved','Google not configured yet bro. Add GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET in Render Environment, redirect URI '+API+'/auth/google/callback — then Connect Google works. Nothing connected yet.');
-}).catch(function(){setStatus(r.id,'approved','Backend slow/waking — tap Connect Google again in 30 seconds.')})}
+function approveGoogle(r){if(window.zevuStartGooglePKCE){window.zevuStartGooglePKCE(r)}else setStatus(r.id,'approved','PKCE helper loading — tap Connect Google again.')}
 function approveBrowse(r){setStatus(r.id,'approved','Fetching '+r.url+' …');
  fetch(API+'/browse?url='+encodeURIComponent(r.url)).then(function(x){return x.json()}).then(function(d){
   var c=document.querySelector('[data-approval-id="'+r.id+'"]');if(!c)return;
@@ -311,5 +308,66 @@ function inject(){var s=document.querySelector('#z13Settings .z13box');if(!s||do
 inject();new MutationObserver(inject).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('#navSettings,#openSettings,#tabSettings'))setTimeout(renderHistory,50)},true);
 console.log('zevu v20 google/browse approval zevu_approvals_v1 settings-history');
+})();</script>
+
+<script>(function(){/*zevu-v21 google PKCE + approvals drawer*/
+var AK='zevu_approvals_v1',PK='zevu_google_pkce_v1',API='https://zevu-ai-backend.onrender.com';
+var REDIRECT='https://shiva9555.github.io/zevu-ai/oauth-callback.html';
+function load(){try{var a=JSON.parse(localStorage.getItem(AK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function esc(v){return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function note(id,msg){var a=load().map(function(r){if(r.id===id){r.status='approved';r.note=msg}return r});localStorage.setItem(AK,JSON.stringify(a));
+ var c=document.querySelector('[data-approval-id="'+id+'"]');if(c){var b=c.querySelector('.zevu-approval-status');if(b){b.textContent='Approved';b.style.color='#4ade80'}
+ var ac=c.querySelector('.zevu-approval-actions');if(ac)ac.remove();
+ var n=document.createElement('div');n.style.cssText='font-size:13px;opacity:.92;white-space:pre-wrap';n.textContent=msg;c.appendChild(n)}renderDrawer()}
+function b64url(bytes){var bin='';for(var i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function rand(n){var b=new Uint8Array(n);crypto.getRandomValues(b);return b64url(b)}
+window.zevuStartGooglePKCE=async function(r){
+ try{
+  var d=await (await fetch(API+'/auth/google/status')).json();
+  if(!d||!d.configured||!d.client_id){note(r.id,'Google not configured yet bro. Add GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET in Render Environment, and add redirect URI '+REDIRECT+' in Google Cloud — then Connect Google works. Nothing connected yet.');return}
+  var verifier=rand(48),state=rand(24);
+  var digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
+  var challenge=b64url(new Uint8Array(digest));
+  var scopes=(r.scopes&&r.scopes.length)?r.scopes:['https://www.googleapis.com/auth/gmail.readonly','https://www.googleapis.com/auth/calendar.events.readonly'];
+  sessionStorage.setItem(PK,JSON.stringify({codeVerifier:verifier,state:state,scopes:scopes,createdAt:Date.now()}));
+  note(r.id,'Opening Google sign-in (PKCE)…');
+  var q=new URLSearchParams({client_id:d.client_id,redirect_uri:REDIRECT,response_type:'code',scope:scopes.join(' '),
+   code_challenge:challenge,code_challenge_method:'S256',state:state,access_type:'offline',prompt:'consent'});
+  location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+q.toString());
+ }catch(e){note(r.id,'Backend slow/waking — tap Connect Google again in 30 seconds. Nothing connected yet.')}
+};
+document.addEventListener('zevu:approval-approved',function(e){renderDrawer()});
+/* Approvals history drawer */
+function ensureDrawer(){var dr=document.getElementById('zevu-approvals-drawer');if(dr)return dr;
+ dr=document.createElement('aside');dr.id='zevu-approvals-drawer';dr.setAttribute('aria-hidden','true');
+ dr.style.cssText='position:fixed;top:0;right:0;height:100dvh;width:min(380px,94vw);background:#121217;color:#f4f4f6;border-left:1px solid #2d2d37;transform:translateX(100%);transition:transform .2s ease;z-index:9999;display:flex;flex-direction:column;padding:16px;gap:12px;box-sizing:border-box';
+ dr.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong>Approvals History</strong><div style="display:flex;gap:8px">'
+ +'<button type="button" id="zevu-clear-approvals" style="padding:4px 9px;border-radius:6px;border:1px solid #3f3f4a;background:transparent;color:#fca5a5;cursor:pointer;font-size:12px">Clear</button>'
+ +'<button type="button" id="zevu-close-approvals" aria-label="Close" style="background:none;border:none;color:#d4d4d8;font-size:20px;cursor:pointer">×</button></div></div>'
+ +'<div id="zevu-approvals-list" style="flex:1;overflow-y:auto;display:grid;gap:8px;align-content:start"></div>';
+ document.body.appendChild(dr);
+ dr.querySelector('#zevu-close-approvals').onclick=closeDrawer;
+ dr.querySelector('#zevu-clear-approvals').onclick=function(){localStorage.setItem(AK,'[]');renderDrawer();if(window.zevuRenderApprovals)window.zevuRenderApprovals()};
+ return dr}
+function renderDrawer(){var dr=ensureDrawer(),list=dr.querySelector('#zevu-approvals-list'),rows=load();
+ if(!rows.length){list.innerHTML='<p style="opacity:.65;font-size:13px">No approval decisions recorded yet.</p>';return}
+ list.innerHTML=rows.map(function(r){var col=r.status==='approved'?'#4ade80':r.status==='cancelled'?'#f87171':'#fbbf24';
+  var time=r.createdAt?new Date(r.createdAt).toLocaleString():'';
+  return '<div style="padding:10px 12px;border:1px solid #282832;border-radius:10px;background:#181820;display:grid;gap:4px">'
+  +'<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px"><span style="text-transform:uppercase;letter-spacing:.04em;opacity:.8">'+esc(r.type||'action')+'</span><strong style="color:'+col+'">'+esc(r.status||'pending')+'</strong></div>'
+  +'<div style="font-size:13px;font-weight:600">'+esc(r.title||r.role||'Untitled')+'</div>'
+  +(r.url?'<code style="font-size:11px;opacity:.8;word-break:break-all">'+esc(r.url)+'</code>':'')
+  +(r.note?'<div style="font-size:11px;opacity:.75">'+esc(r.note)+'</div>':'')
+  +'<div style="font-size:11px;opacity:.6">'+esc(time)+'</div></div>'}).join('')}
+function openDrawer(){var dr=ensureDrawer();renderDrawer();dr.style.transform='translateX(0)';dr.setAttribute('aria-hidden','false')}
+function closeDrawer(){var dr=document.getElementById('zevu-approvals-drawer');if(!dr)return;dr.style.transform='translateX(100%)';dr.setAttribute('aria-hidden','true')}
+window.zevuOpenApprovalsDrawer=openDrawer;window.zevuCloseApprovalsDrawer=closeDrawer;
+function injectBtn(){var box=document.getElementById('z20Approvals');if(!box||document.getElementById('zevu-open-approvals'))return;
+ var b=document.createElement('button');b.type='button';b.id='zevu-open-approvals';b.textContent='Approvals Log';
+ b.style.cssText='margin:10px 0;padding:7px 12px;border-radius:8px;border:1px solid #3f3f4a;background:#1b1b24;color:#f4f4f6;font-size:12px;cursor:pointer';
+ b.onclick=openDrawer;box.appendChild(b)}
+ensureDrawer();injectBtn();new MutationObserver(injectBtn).observe(document.body,{childList:true,subtree:true});
+window.addEventListener('storage',function(e){if(e.key===AK)renderDrawer()});
+console.log('zevu v21 google-pkce approvals-drawer');
 })();</script>
 </body></html>
