@@ -60,6 +60,8 @@ function applySettings(){document.documentElement.style.setProperty('--j-accent'
 
 /* ---------- Speaker (text-to-speech) ---------- */
 function pickVoice(){const vs=speechSynthesis.getVoices();return vs.find(v=>v.name===S.voice)||vs.find(v=>/^en[-_]IN/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||vs[0]}
+/* AI reply timeout + hide Listen while typing */
+(function(){var of=window.fetch;window.fetch=function(u,o){if(String(u).indexOf('text.pollinations.ai')>-1){o=o||{};var c=new AbortController();o.signal=c.signal;setTimeout(function(){c.abort()},18000)}return of(u,o)};var st=document.createElement('style');st.textContent='.ans:has(.typing) .j-bar{display:none}';document.head.appendChild(st)})();
 (function(){function f(){if(!document.querySelector('#recentCount')){var s=document.createElement('span');s.id='recentCount';s.style.display='none';document.body.appendChild(s)}}f();new MutationObserver(f).observe(document.body,{childList:true,subtree:true})})();
 
 /* Hide internal skill/connector/document context in bubbles; fit mindmaps */
