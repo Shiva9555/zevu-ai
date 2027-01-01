@@ -163,7 +163,7 @@ function renderFix(prompt,kind,code){
   const me=document.createElement('div');me.className='row me';me.innerHTML='<div class="bubble">'+esc(prompt)+'</div>';msgs.appendChild(me);
   const fixed=kind==='sql'?fixSQL(code):fixJava(code);
   const row=document.createElement('div');row.className='row';
-  row.innerHTML='<div class="ava">Z</div><div class="ans"><p>Here is your corrected '+(kind==='sql'?'SQL':'Java')+':</p><pre>'+esc(fixed.code)+'</pre><p><b>What was wrong</b></p><ul>'+(fixed.notes.length?fixed.notes.map(n=>'<li>'+esc(n)+'</li>').join(''):'<li>No common syntax error found — check table/column names (SQL) or class and variable names (Java), and paste the exact error message for a deeper fix.</li>')+'</ul></div>';
+  row.innerHTML='<div class="ava"><img src="jaddo-avatar.webp" alt="Jaddo" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></div><div class="ans"><p>Here is your corrected '+(kind==='sql'?'SQL':'Java')+':</p><pre>'+esc(fixed.code)+'</pre><p><b>What was wrong</b></p><ul>'+(fixed.notes.length?fixed.notes.map(n=>'<li>'+esc(n)+'</li>').join(''):'<li>No common syntax error found — check table/column names (SQL) or class and variable names (Java), and paste the exact error message for a deeper fix.</li>')+'</ul></div>';
   msgs.appendChild(row);row.scrollIntoView({behavior:'smooth',block:'end'});
   if(voiceTurn)speak(row.querySelector('.ans').innerText);
 }
@@ -308,7 +308,7 @@ window.ZevuAgent={agentAction,fixSQL,fixJava,connectors:EXTRA.map(x=>x[2])};
     var me=document.createElement('div'); me.className='row me';
     me.innerHTML='<div class="bubble">'+esc(text)+'</div>'; msgs.appendChild(me);
     var row=document.createElement('div'); row.className='row';
-    row.innerHTML='<div class="ava">Z</div><div class="ans"><p>Here is your corrected '+(kind==='sql'?'SQL':'Java')+':</p><pre>'+esc(fixed.code)+'</pre><p><b>What was wrong</b></p><ul>'+(fixed.notes.length?fixed.notes.map(function(n){return '<li>'+esc(n)+'</li>'}).join(''):'<li>No common syntax error found — paste the exact error message for a deeper fix.</li>')+'</ul></div>';
+    row.innerHTML='<div class="ava"><img src="jaddo-avatar.webp" alt="Jaddo" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></div><div class="ans"><p>Here is your corrected '+(kind==='sql'?'SQL':'Java')+':</p><pre>'+esc(fixed.code)+'</pre><p><b>What was wrong</b></p><ul>'+(fixed.notes.length?fixed.notes.map(function(n){return '<li>'+esc(n)+'</li>'}).join(''):'<li>No common syntax error found — paste the exact error message for a deeper fix.</li>')+'</ul></div>';
     msgs.appendChild(row); row.scrollIntoView({behavior:'smooth',block:'end'});
   });
   /* Voice auto-send clicks #send; route it through the same logic. */
