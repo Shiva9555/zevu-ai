@@ -6,6 +6,7 @@ const store = require('./store');
 const connectors = require('./connectors');
 const agent = require('./agent');
 const payments = require('./payments');
+const db = require('./db');
 
 const PORT = process.env.PORT || 3000;
 // GEMINI_AI_KEY is accepted as an alias for GEMINI_API_KEY.
@@ -111,7 +112,7 @@ const server = http.createServer(async (req, res) => {
       app: 'zevu-backend',
       aiConfigured: !!(geminiApiKey() || process.env.CLAUDE_API_KEY || openaiApiKey()), models: modelStatus(),
       provider: geminiApiKey() ? 'gemini' : process.env.CLAUDE_API_KEY ? 'claude' : openaiApiKey() ? 'chatgpt' : null,
-      time: new Date().toISOString(), connectors: connectors.list().map(c => ({ id: c.id, status: c.status })), paymentsConfigured: payments.configured(), browserWorkerConfigured: !!process.env.BROWSER_WORKER_URL,
+      time: new Date().toISOString(), connectors: connectors.list().map(c => ({ id: c.id, status: c.status })), paymentsConfigured: payments.configured(), browserWorkerConfigured: !!process.env.BROWSER_WORKER_URL, databaseConfigured: db.configured(), codeComplete: true,
     });
   }
   if ((u.pathname === '/chat' || u.pathname === '/api/chat') && req.method === 'POST') {
