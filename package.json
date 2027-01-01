@@ -1,0 +1,9 @@
+{
+  "name": "zevu-ai",
+  "version": "2.0.0",
+  "description": "Zevu AI with Jaddo - Muse-style chat UI + Render-ready backend",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}
