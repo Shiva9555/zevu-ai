@@ -24,7 +24,7 @@
 <div class="label">Recents</div><div class="hist" id="hist"></div>
 <div class="sidefoot">
 <nav class="nav"><button id="openSettings">⚙ Settings</button></nav>
-<div class="user"><div class="ava2">S</div><div><b>KURUVA SIVA</b><div style="color:#8e8e8e;font-size:12px">Zevu Fast · on-device</div></div></div>
+<div class="user"><div class="ava2">S</div><div><b>KURUVA SIVA</b><div style="color:#8e8e8e;font-size:12px">Zevu Fast · Pollinations AI</div></div></div>
 </div></aside><div class="scrim" id="scrim"></div>
 <main class="main">
 <header class="top"><button class="burger" id="burger" aria-label="Open sidebar">☰</button><span class="pill"><span class="dot"></span>Zevu Fast</span><span class="sp"></span><a href="privacy.html">Privacy</a></header>
@@ -51,7 +51,7 @@
 <button data-attach="files">📎 Files</button>
 </div>
 <div class="bar"><button class="iconbtn" id="plus" aria-label="Add attachment">+</button><span class="pill" style="font-size:12px;padding:5px 10px">⚡ Fast</span><span class="sp"></span><button class="iconbtn" id="mic" aria-label="Voice input">🎙</button><button class="send" id="send" disabled aria-label="Send">↑</button></div>
-</div><p class="hint">Zevu replies instantly on-device. Attach a photo or file with +.</p></div>
+</div><p class="hint">Zevu replies fast, powered by Pollinations AI. Attach a photo or file with +.</p></div>
 <nav class="tabs" aria-label="Main">
 <button data-view="chat" class="on"><span class="ti">💬</span>Chat</button>
 <button data-view="projects"><span class="ti">▦</span>Projects</button>
@@ -66,7 +66,7 @@
 <div class="setrow"><div><b>Reply speed</b><span>How fast answers stream</span></div><select id="setSpeed"><option value="fast">⚡ Fast</option><option value="instant">Instant</option><option value="normal">Normal</option></select></div>
 <div class="setrow"><div><b>Enter to send</b><span>Shift+Enter for a new line</span></div><button class="switch on" id="setEnter" aria-label="Toggle enter to send"></button></div>
 <div class="setrow"><div><b>Recents</b><span id="recentCount"></span></div><button class="danger" id="clearRecents">Clear recents</button></div>
-<div class="setrow"><div><b>About</b><span>Fast on-device replies. Photos &amp; files stay in your browser.</span></div></div>
+<div class="setrow"><div><b>About</b><span>Fast replies powered by Pollinations AI. Photos &amp; files stay in your browser.</span></div></div>
 <button class="closebtn" id="closeSettings">Done</button></div></div>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -96,7 +96,7 @@ const m=s.match(/([\d.]+)\s*([+\-*/x])\s*([\d.]+)/);if(m){const a=+m[1],b=+m[3],
 if(s.includes('who are you')||s.includes('your name'))return "I'm **Zevu AI** ✦ — a dark, fast chat assistant built by **KURUVA SIVA**. I can write, code, brainstorm and explain, right here in your browser.";
 if(s.includes('thank'))return "Anytime! 🙌 What shall we do next?";
 return "Here's a fast take on **\""+q.slice(0,80)+'\"**:\n\n- **Key point:** break it into small, clear steps and start with the easiest win.\n- **Next:** tell me your goal and deadline, and I\'ll turn this into a concrete plan, draft or code.\n\nWant it shorter, deeper, or as a checklist?"}
-async function send(text){text=(text??$('#input').value).trim();if(!text&&!atts.length)return;const img=atts.find(a=>a.img)?.img;const names=atts.map(a=>a.name).join(', ');showView('chat');$('#home').style.display='none';$('#msgs').style.display='flex';if(current===null){chats.unshift({title:(text||names||'New chat').slice(0,42),msgs:[]});current=0}const shown=text||('📎 '+names);addMsg('me',shown,img,true);chats[current].msgs.push({role:'me',text:shown,img});save();$('#input').value='';autoGrow();const hadAtt=atts.length>0;atts=[];renderAtts();const row=addMsg('ai','');const ans=reply(text,hadAtt);const speed=$('#setSpeed').value;const step=speed==='instant'?ans.length:speed==='fast'?14:5;const delay=speed==='instant'?0:speed==='fast'?8:28;let i=0;const el=row.querySelector('.ans');await new Promise(r=>setTimeout(r,speed==='instant'?0:180));const timer=setInterval(()=>{i=Math.min(ans.length,i+step);el.innerHTML=md(ans.slice(0,i));scrollDown();if(i>=ans.length){clearInterval(timer);el.innerHTML=md(ans)+'<button class="copy">⧉ Copy</button>';el.querySelector('.copy').onclick=e=>{navigator.clipboard?.writeText(ans);e.target.textContent='✓ Copied'};chats[current].msgs.push({role:'ai',text:ans});save()}},delay)}
+async function send(text){text=(text??$('#input').value).trim();if(!text&&!atts.length)return;const img=atts.find(a=>a.img)?.img;const names=atts.map(a=>a.name).join(', ');showView('chat');$('#home').style.display='none';$('#msgs').style.display='flex';if(current===null){chats.unshift({title:(text||names||'New chat').slice(0,42),msgs:[]});current=0}const shown=text||('📎 '+names);addMsg('me',shown,img,true);chats[current].msgs.push({role:'me',text:shown,img});save();$('#input').value='';autoGrow();const hadAtt=atts.length>0;atts=[];renderAtts();const row=addMsg('ai','');let ans=reply(text,hadAtt);if(text&&!hadAtt){try{const ctl=new AbortController();setTimeout(()=>ctl.abort(),25000);const res=await fetch('https://text.pollinations.ai/'+encodeURIComponent('You are Zevu AI, a fast helpful assistant by KURUVA SIVA. Answer helpfully in markdown. User: '+text)+'?model=openai-fast',{signal:ctl.signal});if(res.ok){const t=(await res.text()).trim();if(t)ans=t}}catch(e){}}const speed=$('#setSpeed').value;const step=speed==='instant'?ans.length:speed==='fast'?14:5;const delay=speed==='instant'?0:speed==='fast'?8:28;let i=0;const el=row.querySelector('.ans');await new Promise(r=>setTimeout(r,speed==='instant'?0:180));const timer=setInterval(()=>{i=Math.min(ans.length,i+step);el.innerHTML=md(ans.slice(0,i));scrollDown();if(i>=ans.length){clearInterval(timer);el.innerHTML=md(ans)+'<button class="copy">⧉ Copy</button>';el.querySelector('.copy').onclick=e=>{navigator.clipboard?.writeText(ans);e.target.textContent='✓ Copied'};chats[current].msgs.push({role:'ai',text:ans});save()}},delay)}
 const input=$('#input');function autoGrow(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,180)+'px';$('#send').disabled=!input.value.trim()&&!atts.length}
 input.addEventListener('input',autoGrow);input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&enterSend){e.preventDefault();send()}});$('#send').onclick=()=>send();
 $$('[data-q]').forEach(b=>b.onclick=()=>send(b.dataset.q));
