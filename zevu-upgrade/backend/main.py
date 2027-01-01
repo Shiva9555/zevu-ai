@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from dotenv import load_dotenv
 load_dotenv()
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from database import init_db, save_chat, get_memory
@@ -75,7 +76,7 @@ async def diagnostic_models():
 # "linkedin post chey AI"->post draft, "open youtube"/URL->browse, else chat.
 _FILLER = r"(bro|yaa|ya|please|pls|just|ippudu|now|ok|okay)"
 _TELUGU_WANT = r"(anta\s+)?(ravalli|ravali|kavali|ivvu|chupinchu|chey|cheyyi|cheya)"
-_NOT_IMAGE = r"(task|todo|reminder|job|post|email|mail|code|app|website|resume|letter|plan|list|note|video|music|song|paata|audio|reel|clip)"
+_NOT_IMAGE = r"(task|todo|reminder|job|post|email|mail|code|app|website|resume|letter|plan|list|note|book|pdf|document|video|music|song|paata|audio|reel|clip)"
 
 def _clean_subj(x):
     x = re.sub(r"\b"+_FILLER+r"\b", " ", x.strip().lower())
@@ -157,7 +158,7 @@ def _image_prompt(msg):
 _TELUGU_MAP = [("వీడియో","video"),("పాట","paata song"),("సంగీతం","music"),("చిత్రం","picture"),("ఫోటో","photo"),
  ("మామిడి","mango"),("పండు","fruit"),("కావాలి","kavali"),("చేయి","chey"),("చెయ్యి","chey"),("ఇవ్వు","ivvu"),
  ("చూపించు","chupinchu"),("నాకు","naaku"),("ఒక","oka"),("రేపు","repu"),("ఇప్పుడు","ippudu"),("అంటే","ante"),
- ("ఏంటి","enti what"),("ఎలా","ela how"),("చెప్పు","cheppu"),("పని","task"),("ఉద్యోగం","job")]
+ ("ఏంటి","enti what"),("ఎలా","ela how"),("చెప్పు","cheppu"),("పని","task"),("ఉద్యోగం","job"),("పుస్తకం","book"),("నోట్స్","notes")]
 def _norm_telugu(msg):
     m = msg
     for a,b in _TELUGU_MAP: m = m.replace(a,b)
@@ -242,6 +243,81 @@ async def _gemini_intent(msg):
         return None
 
 
+
+# --- Document / book / PDF creation (real generated PDF, no fake links) ---
+import uuid as _uuid, textwrap as _tw
+_documents={}
+def _doc_intent(msg):
+    m=_norm_typos(_norm_telugu(msg.strip().lower()))
+    if not re.search(r"\b(book|pdf|notes|document|ebook|guide|cheatsheet)\b",m): return None
+    if not re.search(r"\b(create|make|generate|write|give|want|kavali|ivvu|chey|cheyyi|prepare|ready)\b",m): return None
+    subj=re.sub(r"\b(create|make|generate|write|give|want|prepare|ready|chey|cheyyi|ivvu|kavali|ravalli|me|naaku|naku|a|an|the|bro|yaa|ya|please|just|ippudu|now|you|only|and|on|about|for|of)\b"," ",m)
+    subj=re.sub(r"\b(book|pdf|notes|document|ebook|guide|cheatsheet)\b"," ",subj)
+    return _clean_subj(subj) or "data science"
+def _pdf_bytes(title, chapters):
+    # Minimal valid PDF, no external deps. chapters=[(heading,[lines])]
+    pages=[]; lines=[(title,20),("Created by Zevu AI",12),("",12)]
+    for h,body in chapters:
+        lines.append((h,15))
+        for para in body:
+            for w in _tw.wrap(para,88) or [""]: lines.append((w,11))
+            lines.append(("",11))
+    per=42
+    for i in range(0,len(lines),per): pages.append(lines[i:i+per])
+    objs=[]; 
+    def esc(t): return t.encode("latin-1","replace").decode("latin-1").replace("\\","\\\\").replace("(","\\(").replace(")","\\)")
+    content_ids=[]
+    for pg in pages:
+        stream="BT /F1 11 Tf 50 790 Td 16 TL\n"
+        for text,size in pg:
+            stream+=f"/F1 {size} Tf ({esc(text)}) Tj T*\n"
+        stream+="ET"
+        content_ids.append(len(objs)+3); objs.append(f"<< /Length {len(stream.encode())} >>\nstream\n{stream}\nendstream")
+    page_ids=[]
+    for cid in content_ids:
+        page_ids.append(len(objs)+3); objs.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents {cid} 0 R /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> >>")
+    kids=" ".join(f"{i} 0 R" for i in page_ids)
+    all_objs=[f"<< /Type /Catalog /Pages 2 0 R >>",f"<< /Type /Pages /Kids [{kids}] /Count {len(page_ids)} >>"]+objs
+    out=b"%PDF-1.4\n"; offsets=[]
+    for i,o in enumerate(all_objs,1):
+        offsets.append(len(out)); out+=f"{i} 0 obj\n{o}\nendobj\n".encode("latin-1","replace")
+    xref=len(out); out+=f"xref\n0 {len(all_objs)+1}\n0000000000 65535 f \n".encode()
+    for off in offsets: out+=f"{off:010d} 00000 n \n".encode()
+    out+=f"trailer\n<< /Size {len(all_objs)+1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF".encode()
+    return out
+async def _make_book(topic):
+    title=topic.strip().title()+" Book"
+    chapters=None
+    try:
+        r=await route_chat(f"Write a short beginner book on {topic}. Exactly 5 chapters. Format each chapter as: ## Chapter N: Title then 2 short paragraphs. Simple English. No links.", "")
+        txt=r.get("reply","") if r.get("provider")!="mock" else ""
+        parts=re.split(r"##\s+",txt)
+        ch=[]
+        for part in parts:
+            part=part.strip()
+            if not part: continue
+            ls=[x.strip() for x in part.splitlines() if x.strip()]
+            if ls: ch.append((ls[0][:80],[" ".join(ls[1:])] if len(ls)>1 else ["Learn step by step with practice."]))
+        if len(ch)>=3: chapters=ch[:6]
+    except Exception: pass
+    if not chapters:
+        base=[("Introduction",f"{topic.title()} is an important skill. This book explains it in simple steps with examples."),
+        ("Core Concepts",f"Learn the main ideas of {topic} one by one. Practice each idea with small examples."),
+        ("Tools and Practice",f"Use simple tools daily. Build small projects on {topic} and note what you learn."),
+        ("Projects",f"Make 3 mini projects using {topic}. Show your work on GitHub and LinkedIn."),
+        ("Interview and Next Steps",f"Revise key questions on {topic}, practice speaking answers, and keep learning every day.")]
+        chapters=[(f"Chapter {i+1}: {h}",[b]) for i,(h,b) in enumerate(base)]
+    doc_id=_uuid.uuid4().hex[:12]
+    _documents[doc_id]=(_pdf_bytes(title,chapters),title)
+    if len(_documents)>20: _documents.pop(next(iter(_documents)))
+    return doc_id,title,chapters
+@app.get("/documents/{doc_id}.pdf")
+def get_document(doc_id: str):
+    d=_documents.get(doc_id)
+    if not d: raise HTTPException(404,"document expired, create again")
+    data,title=d
+    return Response(content=data,media_type="application/pdf",headers={"Content-Disposition":f'attachment; filename="{title.replace(" ","_")}.pdf"'})
+
 @app.post("/image/edit")
 async def image_edit(data: ImageEditIn):
     prompt=(data.prompt or "make it perfect, professional portrait, clean background, sharp, studio light").strip()
@@ -289,6 +365,14 @@ async def chat(data: ChatIn):
         out={"reply":reply,"provider":"task-mode","task_plan":{"goal":goal,"steps":steps},"errors":[]}
         if draft: out["draft"]=draft
         return out
+    _doc = _doc_intent(_orig) or _doc_intent(data.message)
+    if _doc:
+        doc_id,title,chapters = await _make_book(_doc)
+        file_url = f"https://zevu-ai-backend.onrender.com/documents/{doc_id}.pdf"
+        preview = "\n".join(f"- {h}" for h,_ in chapters)
+        reply = f"Book ready bro 📚 {title}\n\nChapters:\n{preview}\n\n@@PDF:{file_url}@@"
+        save_chat(data.user_id,_orig,f"Book created: {title}")
+        return {"reply":reply,"file_url":file_url,"document":{"id":doc_id,"title":title,"chapters":[h for h,_ in chapters]},"provider":"zevu-book","errors":[]}
     # Intent order: video > music > image > task/job/post/browse/chat
     _vp = _video_prompt(data.message)
     if _vp:
