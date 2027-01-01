@@ -85,7 +85,7 @@ function careersUrl(company,role){
   // Unknown company: DuckDuckGo search (no Google captcha wall)
   return{url:'https://duckduckgo.com/?q='+encodeURIComponent(company+' official careers '+role+' apply'),official:false};
 }
-function agentAction(kind){
+function agentAction(kind,opts={}){
   if(kind==='sql'||kind==='java'){
     const input=$('#input'); if(!input)return;
     input.value=(kind==='sql'?'Fix SQL: SELECT * FORM users WHERE id == 1':'Fix Java: public class Main { public static void main(String[] args) { System.out.printIn("Hello") } }');
@@ -132,9 +132,12 @@ function agentAction(kind){
      },'Draft application');
     // Enter in title/company also drafts
     m.querySelectorAll('#z-role,#z-co').forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();m.querySelector('.save').click();}}));
+    if(opts.role)m.querySelector('#z-role').value=opts.role;
+    if(opts.company)m.querySelector('#z-co').value=opts.company;
+    if(opts.autoDraft&&opts.role&&opts.company)m.querySelector('.save').click();
   }
   if(kind==='post'){
-    modal('Draft a post','Zevu saves the draft on this device so you can review and post it yourself.',
+    const m=modal(opts.title||'Draft a post','Zevu saves the draft on this device so you can review and post it yourself.',
      '<label>Platform</label><select id="z-plat"><option>LinkedIn</option><option>Instagram</option><option>WhatsApp</option></select><label>Topic</label><input id="z-topic" placeholder="What is the post about?"><label>Draft</label><textarea id="z-body" rows="5" placeholder="Write or generate your post…"></textarea>',
      m=>{const plat=m.querySelector('#z-plat').value,topic=m.querySelector('#z-topic').value.trim();let body=m.querySelector('#z-body').value.trim();
        if(!body&&topic)body='Excited to share: '+topic+' 🚀\n\nLearning, building, and growing one step at a time.\n\n#BuildInPublic #ZevuAI';
@@ -142,12 +145,16 @@ function agentAction(kind){
        m.querySelector('#z-body').value=body;
        const all=store('zevu_post_drafts',[]);all.unshift({plat,topic,body,at:Date.now()});save('zevu_post_drafts',all);
        showOut(m,'✅ '+plat+' draft saved for your review.\n\n'+body);
-       const row=m.querySelector('.zevu-row');const c=document.createElement('button');c.className='ghost';c.textContent='Copy draft';
+       const row=m.querySelector('.zevu-row');row.querySelectorAll('.post-action').forEach(x=>x.remove());const c=document.createElement('button');c.className='ghost post-action';c.textContent='Copy draft';
        c.onclick=()=>navigator.clipboard?.writeText(body).then(()=>toast('Draft copied.'));row.appendChild(c);
        const dest=plat==='LinkedIn'?'https://www.linkedin.com/feed/':plat==='Instagram'?'https://www.instagram.com/':'https://web.whatsapp.com/';
-       const ap=document.createElement('button');ap.className='ghost';ap.textContent='Approve & open '+plat+' (official)';
+       const ap=document.createElement('button');ap.className='post-action';ap.textContent='Approve & open '+plat+' (official)';
        ap.onclick=()=>{navigator.clipboard?.writeText(body);window.zevuProof&&window.zevuProof('post_approved',plat+' draft approved; opened official site, user posts manually',dest);toast('Approved. Draft copied — paste and post on '+plat+' yourself.');window.open(dest,'_blank','noopener');};
-       row.appendChild(ap);window.zevuProof&&window.zevuProof('post_draft',plat+' draft saved for approval',dest);},'Save draft');
+       row.appendChild(ap);window.zevuProof&&window.zevuProof('post_draft',plat+' draft saved for approval',dest);},opts.saveLabel||'Save draft');
+    if(opts.platform)m.querySelector('#z-plat').value=opts.platform;
+    if(opts.topic)m.querySelector('#z-topic').value=opts.topic;
+    if(opts.body)m.querySelector('#z-body').value=opts.body;
+    if(opts.autoDraft)m.querySelector('.save').click();
   }
 }
 
@@ -262,10 +269,74 @@ function voice(){
   },true);
 }
 
+
+/* ---- Chat commands: directly open prefilled agent modals ---- */
+const KNOWN_ROLES=['AI/ML Engineer','Machine Learning Engineer','GenAI Engineer','Generative AI Engineer','Data Scientist','Data Analyst','AI Engineer','ML Engineer','Python Developer','Backend Developer','Software Engineer','Full Stack Developer','Frontend Developer','DevOps Engineer','Data Engineer','Business Analyst'];
+const titleCase=s=>s.replace(/\b\w/g,c=>c.toUpperCase()).replace(/\bAi\b/g,'AI').replace(/\bMl\b/g,'ML').replace(/\bGenai\b/g,'GenAI');
+function parseCommand(raw){
+  const text=String(raw||'').trim(); if(!text)return null;
+  const q=text.toLowerCase().replace(/[?.!]+$/,'').trim();
+  // LinkedIn reply/message
+  if(/linkedin/.test(q)&&/(reply|message|dm|respond)/.test(q)&&!/(post|caption)/.test(q)){
+    return {kind:'post',title:'LinkedIn message reply',platform:'LinkedIn',topic:'Message reply',autoDraft:true,saveLabel:'Save reply draft',
+      body:'Hi, thank you for reaching out. I am Kuruva Siva, an AI/ML Engineer and Data Scientist, and an immediate joiner. I am interested in the opportunity. Please share the next steps.\n\nPortfolio: https://shiva9555.github.io/kuruva-siva/'};
+  }
+  // LinkedIn / generic post
+  if((/linkedin/.test(q)&&/(post|caption|content)/.test(q))||/^(draft|write|create)\s+(a\s+)?post\b/.test(q)||/^post\s+(on\s+)?(linkedin|instagram|whatsapp)\b/.test(q)){
+    const platform=/instagram/.test(q)?'Instagram':/whatsapp/.test(q)?'WhatsApp':'LinkedIn';
+    let topic=(text.match(/\b(?:about|on|for)\s+(.+)$/i)||[])[1]||'';
+    topic=topic.replace(/\b(on\s+)?(linkedin|instagram|whatsapp)\b/ig,'').trim();
+    if(/^(a\s+)?(linkedin\s+)?post$/i.test(topic))topic='';
+    return {kind:'post',title:platform+' post draft',platform,topic:topic||'My AI and Data Science journey',autoDraft:true};
+  }
+  // Job apply
+  const isApply=/\bapply\b/.test(q)||/\bjob\s+apply\b/.test(q);
+  if(isApply){
+    let company='',role='';
+    const companies=Object.keys(CAREERS).sort((a,b)=>b.length-a.length);
+    for(const c of companies){if(new RegExp('(^|\\W)'+c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(\\W|$)').test(q)){company=titleCase(c);if(c==='tcs')company='TCS';if(c==='ibm')company='IBM';if(c==='hcl')company='HCLTech';break;}}
+    for(const r of KNOWN_ROLES){if(q.includes(r.toLowerCase())){role=r;break;}}
+    if(!company){const m=text.match(/\bat\s+([A-Za-z][A-Za-z0-9&.\- ]{1,40}?)(?:\s+for\b|\s+as\b|$)/i);if(m)company=titleCase(m[1].trim());}
+    if(!role){
+      let rest=text.replace(/\b(apply|for|a|an|the|job|jobs|role|position|at|please|bro|yaa|chey|cheyyi|directly|direct)\b/ig,' ').replace(company,' ');
+      rest=rest.replace(/\s+/g,' ').trim();
+      if(rest&&rest.split(/\s+/).length<=5)role=titleCase(rest);
+    }
+    if(company||role||/\bjob\b/.test(q))return {kind:'job',company,role,autoDraft:!!(company&&role)};
+  }
+  return null;
+}
+function runCommand(text){
+  const cmd=parseCommand(text); if(!cmd)return false;
+  const input=$('#input'); if(input){input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));}
+  const home=$('#home'); if(home)home.style.display='none';
+  const msgs=$('#msgs');
+  if(msgs){msgs.style.display='flex';
+    const me=document.createElement('div');me.className='row me';me.innerHTML='<div class="bubble">'+esc(text)+'</div>';msgs.appendChild(me);
+    const row=document.createElement('div');row.className='row';
+    const msg=cmd.kind==='job'
+      ? 'Opening your '+(cmd.company?cmd.company+' ':'')+(cmd.role?cmd.role+' ':'')+'application draft — review it, then approve to open the official careers page.'
+      : 'Opening your '+cmd.platform+' draft — review it, then approve to open '+cmd.platform+'.';
+    row.innerHTML='<div class="ava"><img src="jaddo-avatar.webp" alt="Jaddo" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></div><div class="ans"><p>'+esc(msg)+'</p></div>';
+    msgs.appendChild(row);row.scrollIntoView({behavior:'smooth',block:'end'});
+  }
+  agentAction(cmd.kind,cmd);
+  return true;
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#send,#agentSend'))return;
+  const input=$('#input'); if(input&&parseCommand(input.value)){e.preventDefault();e.stopImmediatePropagation();runCommand(input.value.trim());}
+},true);
+document.addEventListener('keydown',e=>{
+  if(e.target.id==='input'&&e.key==='Enter'&&!e.shiftKey&&parseCommand(e.target.value)){
+    e.preventDefault();e.stopImmediatePropagation();runCommand(e.target.value.trim());
+  }
+},true);
+
 function init(){homePolish();connectors();voice();}
 new MutationObserver(()=>init()).observe(document.body,{childList:true,subtree:true});
 init();watchAnswer();
-window.ZevuAgent={agentAction,fixSQL,fixJava,careersUrl,connectors:EXTRA.map(x=>x[2])};
+window.ZevuAgent={agentAction,fixSQL,fixJava,careersUrl,parseCommand,runCommand,connectors:EXTRA.map(x=>x[2])};
 })();
 
 /* Voice override: speed.js intercepts #mic first, so replace it with our own button.
