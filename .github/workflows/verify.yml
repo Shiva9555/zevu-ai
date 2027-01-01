@@ -1,0 +1,16 @@
+name: Verify blueprint
+"on": [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Byte-compile Python (API, approvals, MCP, worker)
+        run: python -m compileall -q agent-backend
+      - name: Validate JSON config
+        run: python -m json.tool mobile/package.json > /dev/null
+      - name: Check blueprint files exist
+        run: test -f agent-backend/api/app/approvals.py && test -f agent-backend/mcp/server.py && test -f mobile/App.tsx && test -f privacy.html && grep -q approvals agent-backend/db/init.sql && grep -qi "mobile app" privacy.html
