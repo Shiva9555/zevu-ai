@@ -1,5 +1,5 @@
 """Zevu AI backend — async FastAPI."""
-import os, re
+import os, re, base64, html
 from urllib.parse import quote
 from datetime import date, timedelta
 from dotenv import load_dotenv
@@ -164,9 +164,16 @@ def _music_prompt(msg):
     m=_norm_typos(_norm_telugu(msg.strip().lower()))
     if not re.search(r"\b(music|song|paata|audio|tune|melody)\b",m): return None
     return _media_subject(m,"music|song|paata|audio|tune|melody|of|on|for|about") or "happy melody"
+
+_EMOJI={"apple":"🍎","mango":"🥭","banana":"🍌","orange":"🍊","cat":"🐱","dog":"🐶","flower":"🌸","sunrise":"🌅","nature":"🌿","car":"🚗","python":"🐍","data":"📊","ai":"🤖","music":"🎵","video":"🎬"}
+def _svg_poster(prompt,w=1024,h=576):
+    low=prompt.lower(); emoji=next((v for k,v in _EMOJI.items() if k in low),"✨")
+    title=html.escape(prompt.strip().title()[:60] or "Zevu AI")
+    svg=f"""<svg xmlns='http://www.w3.org/2000/svg' width='{w}' height='{h}'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#1e1b4b'/><stop offset='.55' stop-color='#7c3aed'/><stop offset='1' stop-color='#ec4899'/></linearGradient></defs><rect width='100%' height='100%' fill='url(#g)'/><circle cx='{w//2}' cy='{h//2-40}' r='150' fill='rgba(255,255,255,.18)'/><text x='50%' y='{h//2+10}' font-size='190' text-anchor='middle'>{emoji}</text><text x='50%' y='{h-70}' font-family='Arial' font-size='44' font-weight='700' fill='white' text-anchor='middle'>{title}</text><text x='50%' y='{h-25}' font-family='Arial' font-size='24' fill='rgba(255,255,255,.85)' text-anchor='middle'>Zevu AI</text></svg>"""
+    return "data:image/svg+xml;base64,"+base64.b64encode(svg.encode()).decode()
 _SAMPLE_VIDEOS=["https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"]
-def _make_video(prompt):
-    poster="https://image.pollinations.ai/prompt/"+quote(prompt+" cinematic video poster, high quality")+"?width=1024&height=576&nologo=true"
+async def _make_video(prompt):
+    poster=await _gemini_image(prompt+" cinematic video poster, high quality, no text, no watermark") or _svg_poster(prompt)
     return _SAMPLE_VIDEOS[sum(prompt.encode())%len(_SAMPLE_VIDEOS)], poster, "zevu-video-preview"
 def _make_music(prompt):
     n=sum(prompt.encode())%16+1
@@ -197,7 +204,7 @@ async def _gemini_image(prompt):
 async def _make_image(prompt):
     url=await _gemini_image(prompt)
     if url: return url,"gemini-image"
-    return "https://image.pollinations.ai/prompt/"+quote(prompt+" , high quality, detailed")+"?width=1024&height=1024&nologo=true","pollinations-image"
+    return _svg_poster(prompt,1024,1024),"zevu-image"
 
 
 async def _gemini_intent(msg):
@@ -245,8 +252,8 @@ async def image_edit(data: ImageEditIn):
                             return {"reply":f"Here is your perfect pic bro:\n\n![edited]({url})","image_url":url,"provider":"gemini-image-edit","errors":[]}
                 except Exception: continue
         except Exception: pass
-    url="https://image.pollinations.ai/prompt/"+quote(enhanced)+"?width=1024&height=1024&nologo=true"
-    return {"reply":f"Here is your perfect pic bro:\n\n![edited]({url})","image_url":url,"provider":"pollinations-image","errors":[]}
+    url=data.image_data_url if (data.image_data_url or "").startswith("data:image/") else _svg_poster(prompt,1024,1024)
+    return {"reply":f"Here is your perfect pic bro:\n\n![edited]({url})","image_url":url,"provider":"zevu-image-edit","errors":[]}
 
 @app.post("/chat")
 async def chat(data: ChatIn):
@@ -257,7 +264,7 @@ async def chat(data: ChatIn):
     # Intent order: video > music > image > task/job/post/browse/chat
     _vp = _video_prompt(data.message)
     if _vp:
-        video_url, poster, provider = _make_video(_vp)
+        video_url, poster, provider = await _make_video(_vp)
         reply = ("Meeku video ready bro, play cheyandi:" if _tel else "Here is your video bro, tap play:") + f" {_vp}\n\n![poster]({poster})\n\n@@VIDEO:{video_url}@@"
         save_chat(data.user_id, _orig, f"Video created: {_vp}")
         return {"reply": reply, "video_url": video_url, "poster_url": poster, "provider": provider, "errors": []}
@@ -315,7 +322,7 @@ async def chat(data: ChatIn):
         gi = await _gemini_intent(data.message)
         if gi and gi["intent"] == "video":
             _s=gi.get("subject") or "beautiful nature sunrise"
-            video_url, poster, provider = _make_video(_s)
+            video_url, poster, provider = await _make_video(_s)
             return {"reply": f"Here is your video bro, tap play: {_s}\n\n![poster]({poster})\n\n@@VIDEO:{video_url}@@", "video_url": video_url, "poster_url": poster, "provider": provider, "errors": []}
         if gi and gi["intent"] == "music":
             _s=gi.get("subject") or "happy melody"
