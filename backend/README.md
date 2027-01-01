@@ -66,3 +66,5 @@ so remove `GEMINI_API_KEY` if you want Claude to answer.
 3. Environment: add `GEMINI_API_KEY` (+ optional Razorpay/OAuth names from `.env.example`).
 4. Deploy → open `https://<service>.onrender.com/health` → `"aiConfigured":true`.
 Note: free Render disk is temporary — accounts/memory reset on redeploy; add Postgres/Supabase later for permanent data.
+
+> Deploy note: upload ALL backend/*.js files (server.js, store.js, connectors.js, agent.js, payments.js, mcp-server.js) — server.js requires connectors/agent/payments, missing any file crashes Render.
