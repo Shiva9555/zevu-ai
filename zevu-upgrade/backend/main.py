@@ -552,3 +552,9 @@ def social_post_approve(data: DraftApproveIn):
     except Exception as e: raise HTTPException(400, str(e))
     if draft["action"] != "social_post": raise HTTPException(400, "not a social draft")
     return {"approved": True, "result": social.execute_post(draft)}
+
+# WhatsApp direct chat (Meta webhook): verify + incoming -> Zevu /chat -> reply
+from whatsapp import make_router as _whatsapp_router
+async def _whatsapp_reply(user_id, message):
+    return await chat(ChatIn(user_id=user_id, message=message))
+app.include_router(_whatsapp_router(_whatsapp_reply))
