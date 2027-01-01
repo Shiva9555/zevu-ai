@@ -127,27 +127,29 @@ async function streamClaude(messages, systemPrompt, apiKey) {
 
 async function streamGemini(messages, systemPrompt, apiKey) {
   if (!apiKey) throw new Error("GEMINI_API_KEY secret not set");
-  // Key in header, never in URL.
-  const res = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: messages.map((m) => ({
-          role: m.role === "assistant" ? "model" : "user",
-          parts: [{ text: m.content }],
-        })),
-        generationConfig: { maxOutputTokens: 4096 },
-      }),
+  // OpenAI-compatible endpoint + Bearer auth: works with new AQ-style keys
+  // (native generateContent + x-goog-api-key 404s with those keys).
+  const models = ["gemini-3-flash-preview", "gemini-2.5-flash", "gemini-flash-latest"];
+  let lastStatus = 0;
+  for (const model of models) {
+    const res = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${apiKey}` },
+        body: JSON.stringify({
+          model, stream: true, max_tokens: 4096,
+          messages: [{ role: "system", content: systemPrompt }, ...messages],
+        }),
+      }
+    );
+    if (res.ok) {
+      return toSseStream((emit) => readSse(res, (j) => emit(j.choices?.[0]?.delta?.content)));
     }
-  );
-  if (!res.ok) throw new Error(`Gemini ${res.status}`);
-  return toSseStream((emit) => readSse(res, (j) => {
-    const parts = j.candidates?.[0]?.content?.parts || [];
-    emit(parts.map((p) => p.text || "").join(""));
-  }));
+    lastStatus = res.status;
+    if (res.status !== 404 && res.status !== 429) break;
+  }
+  throw new Error(`Gemini ${lastStatus}`);
 }
 
 // POST /oauth/google/exchange {code, codeVerifier, redirectUri}
