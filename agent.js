@@ -64,6 +64,27 @@ function modal(title,sub,fields,onSave,saveLabel){
   return m;
 }
 function showOut(m,text){const o=m.querySelector('.zevu-out');o.style.display='block';o.textContent=text;return o}
+/* ---- Official company careers pages (direct, no Google search/captcha) ---- */
+const CAREERS={
+ 'tcs':'https://www.tcs.com/careers','tata consultancy services':'https://www.tcs.com/careers',
+ 'infosys':'https://www.infosys.com/careers/','wipro':'https://careers.wipro.com/',
+ 'accenture':'https://www.accenture.com/in-en/careers','cognizant':'https://careers.cognizant.com/global/en',
+ 'genpact':'https://www.genpact.com/careers','hcltech':'https://www.hcltech.com/careers','hcl':'https://www.hcltech.com/careers',
+ 'tech mahindra':'https://careers.techmahindra.com/','capgemini':'https://www.capgemini.com/in-en/careers/',
+ 'ibm':'https://www.ibm.com/careers','microsoft':'https://careers.microsoft.com/',
+ 'google':'https://www.google.com/about/careers/applications/','amazon':'https://www.amazon.jobs/en/',
+ 'deloitte':'https://www2.deloitte.com/in/en/careers.html','ltimindtree':'https://www.ltimindtree.com/careers/','lti':'https://www.ltimindtree.com/careers/',
+ 'persistent':'https://www.persistent.com/careers/','mphasis':'https://careers.mphasis.com/',
+ 'zoho':'https://www.zoho.com/careers/','freshworks':'https://www.freshworks.com/company/careers/',
+ 'flipkart':'https://www.flipkartcareers.com/','swiggy':'https://careers.swiggy.com/','zomato':'https://www.zomato.com/careers',
+ 'bel':'https://bel-india.in/careers/','bharat electronics':'https://bel-india.in/careers/'
+};
+function careersUrl(company,role){
+  const key=String(company||'').trim().toLowerCase().replace(/\s+(ltd|limited|inc|india|technologies|technology|solutions|pvt|private)\.?$/,'').trim();
+  if(CAREERS[key])return{url:CAREERS[key],official:true};
+  // Unknown company: DuckDuckGo search (no Google captcha wall)
+  return{url:'https://duckduckgo.com/?q='+encodeURIComponent(company+' official careers '+role+' apply'),official:false};
+}
 function agentAction(kind){
   if(kind==='sql'||kind==='java'){
     const input=$('#input'); if(!input)return;
@@ -103,8 +124,9 @@ function agentAction(kind){
        copy.onclick=async()=>{try{await navigator.clipboard.writeText(draft);toast('Draft copied.');}catch(e){const ta=document.createElement('textarea');ta.value=draft;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('Draft copied.');}};
        const dl=document.createElement('button');dl.type='button';dl.className='ghost job-action';dl.textContent='Download';
        dl.onclick=()=>{const blob=new Blob([draft],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Kuruva_Siva_'+co.replace(/[^a-z0-9]+/gi,'_')+'_'+role.replace(/[^a-z0-9]+/gi,'_')+'_Cover_Letter.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Cover letter downloaded.');};
-       const approve=document.createElement('button');approve.type='button';approve.className='job-action';approve.textContent='Approve & open company careers';
-       approve.onclick=()=>{entry.approved=true;entry.approvedAt=Date.now();const cur=store('zevu_applications',[]);if(cur[0]&&cur[0].at===entry.at){cur[0]=entry;save('zevu_applications',cur);}toast('Approved. Opening company careers search — submit there yourself.');window.open('https://www.google.com/search?q='+encodeURIComponent(co+' careers '+role+' apply'),'_blank','noopener');};
+       const dest=careersUrl(co,role);
+       const approve=document.createElement('button');approve.type='button';approve.className='job-action';approve.textContent=dest.official?'Approve & open '+co+' careers (official)':'Approve & find '+co+' careers';
+       approve.onclick=()=>{entry.approved=true;entry.approvedAt=Date.now();entry.careersUrl=dest.url;const cur=store('zevu_applications',[]);if(cur[0]&&cur[0].at===entry.at){cur[0]=entry;save('zevu_applications',cur);}toast(dest.official?'Approved. Opening official '+co+' careers page — submit there yourself.':'Approved. Opening careers search — submit on the official site yourself.');window.open(dest.url,'_blank','noopener');};
        row.append(copy,dl,approve);
        toast('Application draft ready for '+co+'.');
      },'Draft application');
@@ -239,7 +261,7 @@ function voice(){
 function init(){homePolish();connectors();voice();}
 new MutationObserver(()=>init()).observe(document.body,{childList:true,subtree:true});
 init();watchAnswer();
-window.ZevuAgent={agentAction,fixSQL,fixJava,connectors:EXTRA.map(x=>x[2])};
+window.ZevuAgent={agentAction,fixSQL,fixJava,careersUrl,connectors:EXTRA.map(x=>x[2])};
 })();
 
 /* Voice override: speed.js intercepts #mic first, so replace it with our own button.
