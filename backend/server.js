@@ -34,22 +34,36 @@ function json(res, code, obj, req) {
   res.end(JSON.stringify(obj));
 }
 
+// Retired model IDs 404 for new projects (live check 2027-01-01: chat and
+// /v1/tasks both failed 'Gemini provider 404' with gemini-2.0/2.5/1.5-flash).
+// Map stale GEMINI_MODEL env values to current replacements, same call for
+// chat and tasks router.
+const GEMINI_RETIRED = {
+  'gemini-1.5-flash': 'gemini-3.5-flash-lite', 'gemini-2.0-flash': 'gemini-3.5-flash-lite',
+  'gemini-2.5-flash': 'gemini-3.5-flash-lite', 'gemini-2.5-pro': 'gemini-3.8-flash',
+};
+function geminiModels(envModel = process.env.GEMINI_MODEL) {
+  const wanted = GEMINI_RETIRED[String(envModel || '').trim()] || String(envModel || '').trim();
+  return [...new Set([wanted, 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-flash-latest'].filter(Boolean))];
+}
 async function askGemini(message, history = []) {
   const key = geminiApiKey();
-  const models = [...new Set([process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'].filter(Boolean))];
-  let lastStatus = 0;
-  for (const model of models) {
-    const r = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] },
-          contents: [...history.map(h => ({ role: h.role === 'user' ? 'user' : 'model', parts: [{ text: h.text }] })), { role: 'user', parts: [{ text: message }] }] }) },
-    );
-    if (r.ok) { const d = await r.json(); return d.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || 'No reply.'; }
-    lastStatus = r.status;
-    if (r.status !== 404) break; // only model-not-found retries the next model
+  let last = 'no model tried';
+  for (const model of geminiModels()) {
+    try {
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          signal: AbortSignal.timeout(15000),
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM }] },
+            contents: [...history.map(h => ({ role: h.role === 'user' ? 'user' : 'model', parts: [{ text: h.text }] })), { role: 'user', parts: [{ text: message }] }] }) },
+      );
+      if (r.ok) { const d = await r.json(); const text = d.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join(''); if (text) return text; last = model + ' empty reply'; continue; }
+      last = model + ' HTTP ' + r.status;
+      if (![404, 429, 500, 502, 503].includes(r.status)) break; // auth/bad-request won't heal on next model
+    } catch (e) { last = model + ' ' + (e.name === 'TimeoutError' ? 'timeout 15s' : 'network error'); }
   }
-  throw new Error('Gemini provider ' + lastStatus);
+  throw new Error('Gemini provider failed (' + last + ')');
 }
 
 async function askClaude(message, history = []) {
@@ -136,7 +150,7 @@ const server = http.createServer(async (req, res) => {
   const readBody = cb => { let b=''; req.on('data',c=>{b+=c; if(b.length>1e6)req.destroy();}); req.on('end',()=>{try{cb(JSON.parse(b||'{}'))}catch{json(res,400,{error:'bad json'})}}); };
   // Srinivas task loop: tiers + router fallback telemetry + draft-first approval
   const taskAdapters = () => ({
-    gemini: { configured: !!geminiApiKey(), model: process.env.GEMINI_MODEL || 'gemini-2.5-flash', generate: g => askGemini(g, []) },
+    gemini: { configured: !!geminiApiKey(), model: geminiModels()[0], generate: g => askGemini(g, []) },
     claude: { configured: !!process.env.CLAUDE_API_KEY, model: process.env.CLAUDE_MODEL || 'claude-sonnet-4-5', generate: g => askClaude(g, []) },
     chatgpt: { configured: !!openaiApiKey(), model: process.env.OPENAI_MODEL || 'gpt-4o-mini', generate: g => askOpenAI(g, []) },
   });
@@ -277,4 +291,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 if (require.main === module) server.listen(PORT, () => console.log('Zevu backend listening on ' + PORT));
+server.geminiModels = geminiModels;
 module.exports = server;
