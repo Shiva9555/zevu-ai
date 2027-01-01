@@ -1,7 +1,7 @@
 /* Zevu speed fix v1: parallel race, 8s cap, instant fallback, Chrome TTS, mic help, premium Z icon */
 (function(){
 'use strict';
-var TIMEOUT=8000, origFetch=window.fetch.bind(window);
+var TIMEOUT=45000, origFetch=window.fetch.bind(window);
 /* --- Premium Z favicon / app icon (gold Z on deep-teal gradient) --- */
 var svg="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#0f766e'/><stop offset='.55' stop-color='#083f3a'/><stop offset='1' stop-color='#021f1c'/></linearGradient><linearGradient id='z' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#fef3c7'/><stop offset='.5' stop-color='#f59e0b'/><stop offset='1' stop-color='#b45309'/></linearGradient></defs><rect width='512' height='512' rx='112' fill='url(#g)'/><rect x='18' y='18' width='476' height='476' rx='96' fill='none' stroke='#f59e0b' stroke-opacity='.55' stroke-width='6'/><path d='M132 128h248v44L212 340h176v44H132v-44l168-168H132z' fill='url(#z)'/></svg>";
 var icon='data:image/svg+xml,'+encodeURIComponent(svg);
@@ -13,18 +13,18 @@ var st=document.createElement('style');st.textContent='.ava,.mark{background:lin
 function instant(){var s=document.querySelector('#setSpeed');if(s&&s.value!=='instant'){s.value='instant';s.dispatchEvent(new Event('change',{bubbles:true}));}}
 document.addEventListener('DOMContentLoaded',instant);instant();
 /* --- Parallel race of free no-key APIs, fastest valid answer wins --- */
-function clean(t){t=(t||'').trim();if(t.length<2||/^(error|unauthorized|forbidden)/i.test(t)||t[0]==='{')throw new Error('bad');return t;}
+function clean(t){t=(t||'').trim();if(t.length<2||/^(error|unauthorized|forbidden)/i.test(t)||(t[0]==='{'||t[0]==='<'||/busy right now/i.test(t)))throw new Error('bad');return t;}
 function timed(url,opt,ms,ctl){var c=new AbortController();ctl.push(c);var id=setTimeout(function(){c.abort();},ms);opt=opt||{};opt.signal=c.signal;return origFetch(url,opt).then(function(r){clearTimeout(id);if(!r.ok)throw new Error(r.status);return r.text();}).then(clean);}
 function race(prompt){
- var user=(prompt.split(/\nUser:\s*/).pop()||prompt).replace(/^\[Skills:[^\]]*\]\s*/,'').slice(0,1200);
+ var user=(prompt.split(/\nUser:\s*/).pop()||prompt).replace(/^\[Skills:[^\]]*\]\s*/,'').replace(/^\[Attached:[^\]]*\]\s*/,'').slice(0,1200);
  var short='You are Zevu AI by KURUVA SIVA. Reply helpfully and concisely (under 120 words unless asked for detail). User: '+user;
  var ctl=[],t0=performance.now();
- var p1=timed('https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai-fast',{},TIMEOUT,ctl);
+ var p1=timed('https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai',{},TIMEOUT,ctl);
  var p2=origFetch('https://api.llm7.io/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'default',messages:[{role:'user',content:short}],max_tokens:350})}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(j){return clean(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content);});
  /* hedged duplicate: if Pollinations is slow, a fresh request often lands first */
- var p3=new Promise(function(res,rej){setTimeout(function(){timed('https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai-fast&seed='+(Date.now()%99999),{},TIMEOUT-2500,ctl).then(res,rej);},2500);});
+ var p3=new Promise(function(res,rej){setTimeout(function(){timed('https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai&seed='+(Date.now()%99999),{},TIMEOUT-2500,ctl).then(res,rej);},2500);});
  var deadline=new Promise(function(_,rej){setTimeout(function(){rej(new Error('8s timeout'));},TIMEOUT);});
- return Promise.race([Promise.any([p1,p2,p3,new Promise(function(res,rej){setTimeout(function(){timed('https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai-fast&seed='+(Date.now()%77777),{},3200,ctl).then(res,rej);},4500);})]),deadline]).then(function(ans){ctl.forEach(function(c){try{c.abort();}catch(e){}});window.__zevuLastMs=Math.round(performance.now()-t0);console.info('[Zevu] reply in '+window.__zevuLastMs+'ms');return new Response(ans,{status:200,headers:{'Content-Type':'text/plain'}});});
+ return Promise.race([Promise.any([p1,p2,p3,new Promise(function(res,rej){setTimeout(function(){timed('https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai&seed='+(Date.now()%77777),{},3200,ctl).then(res,rej);},4500);})]),deadline]).then(function(ans){ctl.forEach(function(c){try{c.abort();}catch(e){}});window.__zevuLastMs=Math.round(performance.now()-t0);console.info('[Zevu] reply in '+window.__zevuLastMs+'ms');return new Response(ans,{status:200,headers:{'Content-Type':'text/plain'}});});
  /* on total failure this rejects -> index.html catch shows instant local reply() */
 }
 window.fetch=function(url,opt){var u=String(url&&url.url||url);if(u.indexOf('text.pollinations.ai')>-1){var prompt=decodeURIComponent(u.split('text.pollinations.ai/')[1].split('?')[0]);return race(prompt);}return origFetch(url,opt);};
