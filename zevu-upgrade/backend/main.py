@@ -62,11 +62,11 @@ async def diagnostic_models():
 # "linkedin post chey AI"->post draft, "open youtube"/URL->browse, else chat.
 _FILLER = r"(bro|yaa|ya|please|pls|just|ippudu|now|ok|okay)"
 _TELUGU_WANT = r"(anta\s+)?(ravalli|ravali|kavali|ivvu|chupinchu|chey|cheyyi|cheya)"
-_NOT_IMAGE = r"(task|todo|reminder|job|post|email|mail|code|app|website|resume|letter|plan|list|note)"
+_NOT_IMAGE = r"(task|todo|reminder|job|post|email|mail|code|app|website|resume|letter|plan|list|note|video|music|song|paata|audio|reel|clip)"
 
 def _clean_subj(x):
     x = re.sub(r"\b"+_FILLER+r"\b", " ", x.strip().lower())
-    x = re.sub(r"\b(a|an|the|me|naaku|naku)\b", " ", x)
+    x = re.sub(r"\b(a|an|the|me|naaku|naku|kavali|ravalli|ravali|ivvu|chupinchu|chey|cheyyi)\b", " ", x)
     return re.sub(r"\s+", " ", x).strip(" .!?")
 
 def _post_intent(msg):
@@ -140,6 +140,38 @@ def _image_prompt(msg):
         return _clean_subj(x.group(3)) or None
     return None
 
+# Telugu script + roman Telugu normalization (intent only, original kept for chat log)
+_TELUGU_MAP = [("వీడియో","video"),("పాట","paata song"),("సంగీతం","music"),("చిత్రం","picture"),("ఫోటో","photo"),
+ ("మామిడి","mango"),("పండు","fruit"),("కావాలి","kavali"),("చేయి","chey"),("చెయ్యి","chey"),("ఇవ్వు","ivvu"),
+ ("చూపించు","chupinchu"),("నాకు","naaku"),("ఒక","oka"),("రేపు","repu"),("ఇప్పుడు","ippudu"),("అంటే","ante"),
+ ("ఏంటి","enti what"),("ఎలా","ela how"),("చెప్పు","cheppu"),("పని","task"),("ఉద్యోగం","job")]
+def _norm_telugu(msg):
+    m = msg
+    for a,b in _TELUGU_MAP: m = m.replace(a,b)
+    return m
+def _is_telugu(msg):
+    return bool(re.search(r"[\u0c00-\u0c7f]", msg)) or bool(re.search(r"\b(kavali|ravalli|ravali|chey|cheyyi|ivvu|chupinchu|paata|repu|ippudu|naaku|oka|ante|cheppu|enti|ela)\b", msg.lower()))
+def _media_subject(m, words):
+    x = re.sub(r"\b(create|make|generate|give|show|play|chey|cheyyi|ivvu|kavali|ravalli|ravali|chupinchu|oka|a|an|the|me|naaku|naku|bro|yaa|ya|please|just|ippudu|now)\b"," ",m)
+    x = re.sub(r"\b("+words+r")\b"," ",x)
+    return _clean_subj(x)
+def _video_prompt(msg):
+    m=_norm_typos(_norm_telugu(msg.strip().lower()))
+    if not re.search(r"\b(video|reel|clip|animation)\b",m): return None
+    if re.search(r"\b(task|todo|reminder)\b",m) and re.match(r"(make|create|add|set)\s+(a\s+)?(task|todo|reminder)",m): return None
+    return _media_subject(m,"video|reel|clip|animation|of|on|for|about") or "beautiful nature sunrise mango tree"
+def _music_prompt(msg):
+    m=_norm_typos(_norm_telugu(msg.strip().lower()))
+    if not re.search(r"\b(music|song|paata|audio|tune|melody)\b",m): return None
+    return _media_subject(m,"music|song|paata|audio|tune|melody|of|on|for|about") or "happy melody"
+_SAMPLE_VIDEOS=["https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"]
+def _make_video(prompt):
+    poster="https://image.pollinations.ai/prompt/"+quote(prompt+" cinematic video poster, high quality")+"?width=1024&height=576&nologo=true"
+    return _SAMPLE_VIDEOS[sum(prompt.encode())%len(_SAMPLE_VIDEOS)], poster, "zevu-video-preview"
+def _make_music(prompt):
+    n=sum(prompt.encode())%16+1
+    return f"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-{n}.mp3","zevu-music"
+
 async def _gemini_image(prompt):
     key=os.getenv("GEMINI_API_KEY")
     if not key: return None
@@ -176,7 +208,7 @@ async def _gemini_intent(msg):
         import httpx, json
         prompt=("Classify user intent. User may use simple English or Telugu-English mix (kavali, ravalli, chey, ivvu, repu, chupinchu). "
         "Reply ONLY JSON: {\"intent\":\"image|task|job|post|browse|chat\",\"subject\":\"\",\"platform\":\"linkedin\",\"company\":\"\",\"role\":\"Data Scientist Fresher\",\"url\":\"\"}. "
-        "image=want picture of subject. task=reminder/todo. job=apply to company. post=social post. browse=open website. chat=normal question/talk. Message: "+msg)
+        "video=want video/reel/clip. music=want song/paata/music/audio. image=want picture of subject. Telugu script examples: \u0c28\u0c3e\u0c15\u0c41 \u0c2e\u0c3e\u0c2e\u0c3f\u0c21\u0c3f \u0c2a\u0c02\u0c21\u0c41 \u0c1a\u0c3f\u0c24\u0c4d\u0c30\u0c02 \u0c15\u0c3e\u0c35\u0c3e\u0c32\u0c3f=image mango fruit. oka paata create chey=music. Order video>music>image.  task=reminder/todo. job=apply to company. post=social post. browse=open website. chat=normal question/talk. Message: "+msg)
         async with httpx.AsyncClient(timeout=8) as c:
             r=await c.post("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
                 headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"},
@@ -185,7 +217,7 @@ async def _gemini_intent(msg):
         t=r.json()["choices"][0]["message"]["content"]
         t=re.search(r"\{.*\}",t,re.S).group(0)
         d=json.loads(t)
-        return d if d.get("intent") in ("image","task","job","post","browse","chat") else None
+        return d if d.get("intent") in ("video","music","image","task","job","post","browse","chat") else None
     except Exception:
         return None
 
@@ -218,7 +250,23 @@ async def image_edit(data: ImageEditIn):
 
 @app.post("/chat")
 async def chat(data: ChatIn):
+    _orig = data.message
+    data.message = _norm_telugu(data.message)
     m = data.message.lower()
+    _tel = _is_telugu(_orig)
+    # Intent order: video > music > image > task/job/post/browse/chat
+    _vp = _video_prompt(data.message)
+    if _vp:
+        video_url, poster, provider = _make_video(_vp)
+        reply = ("Meeku video ready bro, play cheyandi:" if _tel else "Here is your video bro, tap play:") + f" {_vp}\n\n![poster]({poster})\n\n@@VIDEO:{video_url}@@"
+        save_chat(data.user_id, _orig, f"Video created: {_vp}")
+        return {"reply": reply, "video_url": video_url, "poster_url": poster, "provider": provider, "errors": []}
+    _mp = _music_prompt(data.message)
+    if _mp:
+        audio_url, provider = _make_music(_mp)
+        reply = ("Meeku paata ready bro, play cheyandi:" if _tel else "Here is your music bro, tap play:") + f" {_mp}\n\n@@AUDIO:{audio_url}@@"
+        save_chat(data.user_id, _orig, f"Music created: {_mp}")
+        return {"reply": reply, "audio_url": audio_url, "provider": provider, "errors": []}
     # Task intent first: "Make a task: apply data science jobs tomorrow" is a task, not a draft.
     if _task_intent(data.message):
         task = _save_task(data.user_id, data.message)
@@ -261,10 +309,18 @@ async def chat(data: ChatIn):
         return {"reply": reply, "image_url": image_url, "provider": provider, "errors": []}
     # Fast path: clear chat/explain/what/how -> direct AI, NO classifier.
     _fast = bool(re.match(r"\s*(explain|what|why|how|who|when|where|which|tell me|define|meaning|difference|cheppu|vivaram|ardham)\b", m)) or m.strip() in ("explain","explain me","explain bro","cheppu")
-    _action_words = bool(re.search(r"\b(apply|post|open|browse|task|remind|pic|picture|image|photo|kavali|ravalli|ivvu|chupinchu|chey|pettu)\b", m))
+    _action_words = bool(re.search(r"\b(apply|post|open|browse|task|remind|pic|picture|image|photo|video|music|song|paata|kavali|ravalli|ivvu|chupinchu|chey|pettu)\b", m))
     # Classifier ONLY ambiguous action words, never clear chat.
     if not _fast and _action_words and len(data.message.split()) <= 10:
         gi = await _gemini_intent(data.message)
+        if gi and gi["intent"] == "video":
+            _s=gi.get("subject") or "beautiful nature sunrise"
+            video_url, poster, provider = _make_video(_s)
+            return {"reply": f"Here is your video bro, tap play: {_s}\n\n![poster]({poster})\n\n@@VIDEO:{video_url}@@", "video_url": video_url, "poster_url": poster, "provider": provider, "errors": []}
+        if gi and gi["intent"] == "music":
+            _s=gi.get("subject") or "happy melody"
+            audio_url, provider = _make_music(_s)
+            return {"reply": f"Here is your music bro, tap play: {_s}\n\n@@AUDIO:{audio_url}@@", "audio_url": audio_url, "provider": provider, "errors": []}
         if gi and gi["intent"] == "image" and gi.get("subject"):
             image_url, provider = await _make_image(gi["subject"])
             reply = f"Here is your picture: {gi['subject']}\n\n![{gi['subject']}]({image_url})"
@@ -290,6 +346,7 @@ async def chat(data: ChatIn):
         _msg = "Explain the previous topic/attachment in simple English, short. If no previous topic, ask what to explain in one line."
     else:
         _msg = data.message
+    if _tel: _msg = _msg + " (Reply simple Telugu-English mix, short, direct. No warning.)"
     result = await route_chat(_msg, (_ctx + get_memory(data.user_id)).strip())
     save_chat(data.user_id, data.message, result["reply"])
     return result

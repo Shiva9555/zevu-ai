@@ -18,7 +18,7 @@ SYSTEM = (
     "Examples: 'just create a mango' = make mango picture. 'mango anta ravalli' = mango picture should come. "
     "'repu apply chey' = task for tomorrow. 'TCS ki apply chey' = job application draft for TCS. "
     "'linkedin post chey AI' = LinkedIn post draft about AI. 'open youtube' = browse. "
-    "Intents: image, task, chat, job, post, browse. Be accurate. External actions need approval first."
+    "Intents order: video, music, image, task, job, post, browse, chat. Telugu script: \u0c35\u0c40\u0c21\u0c3f\u0c2f\u0c4b=video, \u0c2a\u0c3e\u0c1f=song, \u0c1a\u0c3f\u0c24\u0c4d\u0c30\u0c02=picture, \u0c15\u0c3e\u0c35\u0c3e\u0c32\u0c3f=want, \u0c2e\u0c3e\u0c2e\u0c3f\u0c21\u0c3f=mango. Examples: oka paata create chey=music, create a video yaa=video. If user Telugu, reply simple Telugu-English mix. Never warning/generic answers; give direct answer. External actions need approval first."
 )
 
 
