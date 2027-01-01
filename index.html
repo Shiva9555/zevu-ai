@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache,no-store,must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171717"><meta name="description" content="Zevu AI — dark, fast AI chat by KURUVA SIVA."><title>Zevu AI</title><script>(function(){try{if(localStorage.getItem('zevu-cache-v46'))return;localStorage.setItem('zevu-cache-v46','1');setTimeout(function(){location.reload()},600);if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})})}if(window.caches){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})})}}catch(e){}})();</script><link rel="icon" href="favicon.ico?v=11" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=11"><link rel="icon" type="image/svg+xml" href="favicon.svg?v=11"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=11"><link rel="manifest" href="manifest.webmanifest?v=11">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache,no-store,must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171717"><meta name="description" content="Zevu AI — dark, fast AI chat by KURUVA SIVA."><title>Zevu AI</title><script>(function(){try{if(localStorage.getItem('zevu-cache-v47'))return;localStorage.setItem('zevu-cache-v47','1');setTimeout(function(){location.reload()},600);if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})})}if(window.caches){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})})}}catch(e){}})();</script><link rel="icon" href="favicon.ico?v=11" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=11"><link rel="icon" type="image/svg+xml" href="favicon.svg?v=11"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=11"><link rel="manifest" href="manifest.webmanifest?v=11">
 <style>
 *{box-sizing:border-box}html,body{height:100%}body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#212121;color:#ececec;-webkit-font-smoothing:antialiased}button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}a{color:#e8a184}.app{display:flex;height:100dvh;overflow:hidden}
 .side{width:272px;flex:0 0 272px;background:#000;border-right:1px solid #2a2a2a;display:flex;flex-direction:column;padding:14px 10px;z-index:40;transition:.22s}.logo{display:flex;align-items:center;gap:10px;padding:4px 10px 14px;font-weight:700;font-size:19px}.mark{width:34px;height:34px;border-radius:10px;object-fit:cover;box-shadow:0 2px 10px #14b8a640}.new{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:11px;background:#2a2a2a;border:1px solid #383838;font-weight:600;font-size:14px}.new:hover{background:#333;border-color:#d97757}.new span{color:#e8a184;font-size:18px}.nav{margin-top:8px;display:flex;flex-direction:column;gap:1px}.nav button,.hist button{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 11px;border-radius:9px;font-size:14px;color:#d6d6d6;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nav button:hover,.hist button:hover,.nav button.on,.hist button.on{background:#2a2a2a;color:#fff}.label{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#8e8e8e;padding:18px 11px 6px}.hist{flex:1;overflow-y:auto;min-height:40px}.empty{font-size:13px;color:#8e8e8e;padding:5px 11px;line-height:1.5}.sidefoot{border-top:1px solid #2a2a2a;padding-top:8px}.user{display:flex;align-items:center;gap:10px;padding:8px 11px;font-size:13.5px}.ava2{width:30px;height:30px;border-radius:50%;background:#d97757;display:grid;place-items:center;font-weight:700;color:#fff;font-size:13px}
@@ -45,7 +45,7 @@
 <main class="main">
 <header class="top"><button class="burger" id="burger" aria-label="Open sidebar">☰</button><button class="pill" id="modelBtn" aria-label="Choose model"><span class="dot"></span><span id="modelLabel">Zevu Spark</span> ▾</button><div class="plusmenu modelmenu" id="modelMenu"></div><div class="headcenter"><span class="jaddo3d mini"><span class="ring r1"></span><span class="core">✦</span></span><span class="namepill">Jaddo</span><span class="statuspill" id="jaddoStatus"><span class="sdot"></span><span id="jaddoStatusText">Ready</span></span></div><span class="sp"></span><button class="invitepill" id="callBtn">📞 Invite</button></header>
 <div class="scroll" id="scroll"><div class="wrap">
-<section id="home"><div class="hero"><div class="jaddo3d" aria-label="Jaddo"><span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span><span class="core">✦</span><span class="orbitdot"></span></div><h1>Let's jump in, Siva</h1><p>Ask anything — jobs, code, posts, mail.</p></div>
+<section id="home"><div class="hero"><div class="jaddo3d" aria-label="Jaddo"><span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span><span class="core">✦</span><span class="orbitdot"></span></div><h1>Let's jump in, Siva</h1><p>Jobs · Code · Posts · Voice — Telugu + English</p></div>
 </section>
 <section class="msgs" id="msgs"></section>
 <section class="view" id="view-projects"><h2>Projects</h2><p class="sub">Organize chats, files and instructions in one place.</p><div class="grid" id="projectGrid"></div></section>
@@ -721,4 +721,80 @@ m.querySelectorAll('[data-z45q]').forEach(function(c){c.onclick=function(){close
 <h2>🚀 Publish Checklist</h2><ul><li>✅ Web app live, Google connected, Cloudflare Worker, Render backend</li><li>⬜ Play Store: developer account ($25 one-time), privacy policy URL, app icon/screenshots, AAB build</li><li>⬜ App Store: Apple developer ($99/year), TestFlight, review</li><li>⬜ LinkedIn/WhatsApp direct tokens, Plus payment</li><li>📄 <a style="color:#7dd3fc" target="_blank" href="FEEDBACK.pdf">Overall Feedback PDF</a> · <a style="color:#7dd3fc" target="_blank" href="PUBLISH-CHECKLIST.md">Publish checklist</a></li></ul>
 </div></div>
 <script>/*zevu v46*/(function(){var m=document.getElementById('z46');function open46(){m.classList.add('open');var g=document.getElementById('z46Google');try{g.textContent='Google: '+(localStorage.getItem('zevu_google_connected_v1')?'Connected ✓':'Connect Google button tho connect chey')}catch(e){}}function close46(){m.classList.remove('open')}var b=document.getElementById('navConnectors');if(b)b.addEventListener('click',function(e){e.stopImmediatePropagation();open46()},true);document.getElementById('z46Close').onclick=close46;m.addEventListener('click',function(e){if(e.target===m)close46()});document.addEventListener('keydown',function(e){if(e.key==='Escape')close46()});window.ZevuConnectors=open46;document.getElementById('z46Lang').onclick=function(){var cur=localStorage.getItem('zevu_voice_lang')||'te-IN';var nxt=cur==='te-IN'?'en-IN':'te-IN';localStorage.setItem('zevu_voice_lang',nxt);window.ZevuVoiceLang=nxt;this.textContent='Voice language: '+(nxt==='te-IN'?'Telugu':'English')+' ✓'};})();</script>
+
+<style>/* zevu v47 */
+.main{background-image:radial-gradient(#3a3a3a 1.2px,transparent 1.3px);background-size:22px 22px;background-color:#1b1b1f}
+body{background-image:radial-gradient(#2c2c30 1px,transparent 1.2px);background-size:22px 22px}
+#z47Pills{position:sticky;top:0;z-index:30;display:flex;gap:8px;overflow-x:auto;padding:8px 18px;background:rgba(27,27,31,.92);backdrop-filter:blur(8px);scrollbar-width:none}
+#z47Pills::-webkit-scrollbar{display:none}
+.z47modal{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:2000;display:none;align-items:center;justify-content:center;padding:16px}
+.z47modal.open{display:flex}
+.z47box{background:#17171c;border:1px solid #3a3a44;border-radius:18px;max-width:520px;width:100%;max-height:88dvh;overflow:auto;padding:20px;color:#ececec;box-shadow:0 20px 60px #000}
+.z47box h2{margin:0 0 6px;font-size:20px}.z47box p{color:#b4b4b4;font-size:14px;line-height:1.55}
+.z47btn{display:inline-block;padding:10px 16px;border-radius:10px;background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;font-weight:700;border:0;cursor:pointer;margin:6px 6px 0 0;text-decoration:none;font-size:14px}
+.z47btn.ghost{background:#26262e;border:1px solid #3f3f4a;color:#ececec}
+.z47in{width:100%;padding:12px;border-radius:10px;border:1px solid #3f3f4a;background:#101014;color:#fff;font-size:16px;margin:8px 0}
+.z47code{font-size:24px;font-weight:800;letter-spacing:2px;background:#101014;border:1px dashed #7c3aed;border-radius:12px;padding:14px;text-align:center;margin:10px 0}
+.z47avatars{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}
+.z47av{height:84px;border-radius:16px;border:2px solid #333;cursor:pointer;display:grid;place-items:center;font-size:34px;transition:.2s;transform-style:preserve-3d}
+.z47av:hover{transform:perspective(400px) rotateX(10deg) rotateY(-10deg) scale(1.05)}
+.z47av.sel{border-color:#a78bfa;box-shadow:0 0 0 3px #7c3aed66}
+#z47Lock{position:fixed;inset:0;background:#101014;z-index:3000;display:none;place-items:center;text-align:center;padding:20px}
+#z47Lock.open{display:grid}
+.z47orb{width:96px;height:96px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;font-size:42px;animation:z47float 3s ease-in-out infinite;box-shadow:0 18px 40px #7c3aed55}
+@keyframes z47float{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10px) rotate(3deg)}}
+</style>
+<div class="z47modal" id="z47Modal"><div class="z47box"><button id="z47X" style="float:right;font-size:20px;color:#aaa">✕</button><div id="z47Body"></div></div></div>
+<div id="z47Lock"><div><div class="z47orb" id="z47LockOrb">✦</div><h2>🔒 Zevu Locked</h2><p style="color:#aaa">PIN enter chey bro</p><input class="z47in" id="z47PinIn" type="password" inputmode="numeric" maxlength="4" placeholder="4-digit PIN" style="text-align:center;max-width:220px"><br><button class="z47btn" id="z47Unlock">Unlock</button><p id="z47LockMsg" style="color:#fca5a5"></p></div></div>
+<script>
+(function(){
+var AV=[['✦','linear-gradient(135deg,#7c3aed,#2563eb,#06b6d4)','Spark'],['🔥','linear-gradient(135deg,#f97316,#ef4444,#ec4899)','Fire'],['🌊','linear-gradient(135deg,#0ea5e9,#22d3ee,#34d399)','Wave'],['🌟','linear-gradient(135deg,#f59e0b,#facc15,#fb923c)','Star'],['🤖','linear-gradient(135deg,#334155,#64748b,#a78bfa)','Bot'],['💎','linear-gradient(135deg,#06b6d4,#818cf8,#e879f9)','Diamond']];
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}}
+function hash(t){var h=0;for(var i=0;i<t.length;i++){h=((h<<5)-h+t.charCodeAt(i))|0}return 'h'+h}
+function applyAvatar(i){var a=AV[i]||AV[0];ls('zevu_avatar',String(i));document.querySelectorAll('.jaddo3d .core,#zevuOrb,#z47LockOrb').forEach(function(el){el.textContent=a[0];el.style.background=a[1];el.style.borderRadius='50%'});var h=document.querySelector('.hero .jaddo3d');if(h){h.style.filter='drop-shadow(0 16px 30px rgba(124,58,237,.45))'}}
+applyAvatar(parseInt(ls('zevu_avatar')||'0',10)||0);
+/* pills to top */
+function movePills(){var btns=[].slice.call(document.querySelectorAll('button')).filter(function(b){return /Apply Job|LinkedIn Post|Social Post|Connect Google/.test(b.textContent)});if(btns.length<2)return false;var c=btns[0];while(c.parentElement&&c.parentElement.querySelectorAll('button').length<3)c=c.parentElement;c=c.parentElement||c;if(c.id==='z47Pills')return true;var bar=document.createElement('div');bar.id='z47Pills';var top=document.querySelector('.top');if(top&&top.parentElement){top.parentElement.insertBefore(bar,top.nextSibling)}else{document.body.prepend(bar)}bar.appendChild(c);c.style.cssText+=';display:flex;gap:8px;flex-wrap:nowrap;position:static;margin:0;padding:0;background:transparent';return true}
+var tries=0;var iv=setInterval(function(){if(movePills()||++tries>20)clearInterval(iv)},500);
+/* modal */
+var M=document.getElementById('z47Modal'),B=document.getElementById('z47Body');
+function open(html){B.innerHTML=html;M.classList.add('open')}
+function close(){M.classList.remove('open')}
+document.getElementById('z47X').onclick=close;M.addEventListener('click',function(e){if(e.target===M)close()});
+function refCode(){var c=ls('zevu_referral_code');if(!c){c='ZEVU-'+Math.random().toString(36).slice(2,8).toUpperCase();ls('zevu_referral_code',c)}return c}
+function credits(){return parseInt(ls('zevu_credits')||'0',10)||0}
+window.Zevu47={
+referral:function(){var c=refCode();var link='https://shiva9555.github.io/zevu-ai/?ref='+c;var pre=new URLSearchParams(location.search).get('ref')||'';
+open('<h2>🎁 Referral</h2><p>Nee code share chey bro. Friend join ayithe iddariki <b>100 credits</b>.</p><div class="z47code">'+c+'</div><p>Credits balance: <b>'+credits()+'</b>'+(ls('zevu_referral_redeemed')?' · Redeemed: '+ls('zevu_referral_redeemed'):'')+'</p><button class="z47btn" id="z47Copy">Copy invite link</button><a class="z47btn ghost" target="_blank" href="https://wa.me/?text='+encodeURIComponent('Zevu AI try chey bro! All AI tools one app: '+link)+'">WhatsApp share</a><h3>Redeem code</h3><input class="z47in" id="z47RefIn" placeholder="ZEVU-XXXXXX" value="'+pre+'"><button class="z47btn" id="z47Redeem">Redeem +100 credits</button><p id="z47RefMsg"></p>');
+document.getElementById('z47Copy').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(link);this.textContent='Copied ✓'};
+document.getElementById('z47Redeem').onclick=function(){var v=document.getElementById('z47RefIn').value.trim().toUpperCase();var m=document.getElementById('z47RefMsg');
+if(!/^ZEVU-[A-Z0-9]{6}$/.test(v)){m.textContent='❌ Correct code enter chey bro (ZEVU-XXXXXX)';return}
+if(v===c){m.textContent='❌ Nee own code redeem cheyalemu bro';return}
+if(ls('zevu_referral_redeemed')){m.textContent='✅ Already redeemed bro';return}
+ls('zevu_referral_redeemed',v);ls('zevu_credits',String(credits()+100));m.textContent='🎉 Success! +100 credits. Balance: '+credits()}},
+applock:function(){var has=!!ls('zevu_pin_hash');
+open('<h2>🔒 App Lock</h2><p>'+(has?'PIN set undi bro.':'4-digit PIN set chey bro. Zevu open chesinappudu PIN aduguthundi.')+'</p><input class="z47in" id="z47PinSet" type="password" inputmode="numeric" maxlength="4" placeholder="'+(has?'New PIN':'Set PIN')+'"><button class="z47btn" id="z47PinSave">'+(has?'Change PIN':'Set PIN')+'</button>'+(has?'<button class="z47btn ghost" id="z47LockNow">Lock now</button><button class="z47btn ghost" id="z47PinRemove">Remove PIN</button>':'')+'<p id="z47PinMsg"></p>');
+document.getElementById('z47PinSave').onclick=function(){var v=document.getElementById('z47PinSet').value;if(!/^\d{4}$/.test(v)){document.getElementById('z47PinMsg').textContent='❌ 4 numbers enter chey';return}ls('zevu_pin_hash',hash(v));sessionStorage.setItem('zevu_unlocked','1');document.getElementById('z47PinMsg').textContent='✅ PIN set bro'};
+var ln=document.getElementById('z47LockNow');if(ln)ln.onclick=function(){sessionStorage.removeItem('zevu_unlocked');close();showLock()};
+var rm=document.getElementById('z47PinRemove');if(rm)rm.onclick=function(){localStorage.removeItem('zevu_pin_hash');document.getElementById('z47PinMsg').textContent='✅ PIN removed'}},
+browser:function(){open('<h2>🌐 Browser</h2><p>Direct ga browser lo open avuthundi bro.</p><a class="z47btn" target="_blank" href="https://www.google.com">Open Google ↗</a><a class="z47btn ghost" target="_blank" href="https://www.youtube.com">Open YouTube ↗</a><input class="z47in" id="z47Q" placeholder="Google lo search chey…"><button class="z47btn" id="z47Go">Search Google</button>');
+document.getElementById('z47Go').onclick=function(){var q=document.getElementById('z47Q').value.trim();if(q)window.open('https://www.google.com/search?q='+encodeURIComponent(q),'_blank')}},
+whatsapp:function(){open('<h2>💬 WhatsApp Channel</h2><p>Channel WhatsApp app lone create avuthundi bro (website nunchi kadu):</p><p>1️⃣ WhatsApp open chey<br>2️⃣ <b>Updates</b> tab → <b>+</b> → <b>Create channel</b><br>3️⃣ Name: <b>Kuruva Siva Data Science</b><br>4️⃣ Create → link copy chesi Zevu lo share chey</p><a class="z47btn" target="_blank" href="https://web.whatsapp.com">Open WhatsApp Web ↗</a><a class="z47btn ghost" target="_blank" href="https://wa.me/?text='+encodeURIComponent('Zevu AI: https://shiva9555.github.io/zevu-ai/?ref='+refCode())+'">Invite share</a><p>Main chat ikkade, WhatsApp lo kuda Zevu link share cheyachu bro.</p>')},
+avatar:function(){var cur=parseInt(ls('zevu_avatar')||'0',10)||0;var h='<h2>🎨 Jaddo Avatar</h2><p>3D avatar pick chey bro — hero + orb rendu maaruthayi.</p><div class="z47avatars">';
+AV.forEach(function(a,i){h+='<button class="z47av'+(i===cur?' sel':'')+'" data-av="'+i+'" style="background:'+a[1]+'" title="'+a[2]+'">'+a[0]+'</button>'});
+open(h+'</div><p id="z47AvMsg"></p>');
+B.querySelectorAll('[data-av]').forEach(function(b){b.onclick=function(){applyAvatar(parseInt(b.dataset.av,10));B.querySelectorAll('.z47av').forEach(function(x){x.classList.remove('sel')});b.classList.add('sel');document.getElementById('z47AvMsg').textContent='✅ Avatar set bro: '+AV[b.dataset.av][2]}})},
+secure:function(){open('<h2>🔑 Secure Credentials Store</h2><p>✅ Gemini connected<br>✅ Google connected<br>🔐 Keys anni <b>Render Environment</b> lone untayi — chat lo, GitHub lo eppudu kadu bro.</p><a class="z47btn" target="_blank" href="https://dashboard.render.com/web/srv-dcrsch142hec73bjslp0/env">Open Render Environment ↗</a>')}
+};
+/* lock screen */
+function showLock(){document.getElementById('z47Lock').classList.add('open')}
+document.getElementById('z47Unlock').onclick=function(){var v=document.getElementById('z47PinIn').value;
+if(hash(v)===ls('zevu_pin_hash')){sessionStorage.setItem('zevu_unlocked','1');document.getElementById('z47Lock').classList.remove('open')}else{document.getElementById('z47LockMsg').textContent='❌ Wrong PIN bro'}};
+if(ls('zevu_pin_hash')&&!sessionStorage.getItem('zevu_unlocked'))showLock();
+/* settings row intercept */
+document.addEventListener('click',function(e){var t=e.target.closest('button,li,.setrow,.z13row');if(!t)return;var txt=t.textContent||'';
+var map=[[/Redeem referral|Referral/i,'referral'],[/App lock/i,'applock'],[/^🌐 Browser|Browser$/i,'browser'],[/Messaging channels|WhatsApp/i,'whatsapp'],[/Appearance/i,'avatar'],[/Secure credentials/i,'secure']];
+for(var i=0;i<map.length;i++){if(map[i][0].test(txt)&&txt.length<160){e.preventDefault();e.stopPropagation();window.Zevu47[map[i][1]]();return}}},true);
+})();
+</script>
 </body></html>
