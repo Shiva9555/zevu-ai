@@ -6,7 +6,7 @@ except ImportError:
     httpx = None
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import RedirectResponse
-from database import save_token
+from database import save_token, get_token
 
 router = APIRouter(prefix="/auth/google", tags=["auth"])
 SCOPES = "openid email profile https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.compose https://www.googleapis.com/auth/drive.readonly"
@@ -25,6 +25,7 @@ def decrypt(text: str) -> str:
     from cryptography.fernet import Fernet
     return Fernet(key.encode()).decrypt(text.encode()).decode()
 
+@router.get("/start")
 @router.get("/login")
 def login(user_id: str = "siva"):
     cid = os.getenv("GOOGLE_CLIENT_ID")
@@ -43,4 +44,12 @@ async def callback(code: str, state: str = "siva"):
         r.raise_for_status(); tokens = r.json()
     # Store encrypted; NEVER return tokens to frontend.
     save_token(state, "google", encrypt(json.dumps(tokens)))
-    return RedirectResponse(os.getenv("FRONTEND_URL","http://localhost:5500") + "/?connected=google")
+    return RedirectResponse(os.getenv("FRONTEND_URL","https://shiva9555.github.io/zevu-ai") + "/?connected=google")
+
+@router.get("/status")
+def status(user_id: str = "siva"):
+    # Safe status only: never return tokens/secrets.
+    try: connected = bool(get_token(user_id))
+    except Exception: connected = False
+    return {"provider":"google","configured":bool(os.getenv("GOOGLE_CLIENT_ID") and os.getenv("GOOGLE_CLIENT_SECRET")),
+            "connected":connected,"start_url":"/auth/google/start"}

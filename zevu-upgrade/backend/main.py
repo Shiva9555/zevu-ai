@@ -36,6 +36,12 @@ class JobIn(BaseModel):
 @app.get("/health")
 def health(): return {"ok": True, "service": "zevu-ai"}
 
+@app.get("/browse")
+def browse(url: str):
+    from browser_tool import fetch_page
+    try: return fetch_page(url)
+    except ValueError as e: raise HTTPException(400, str(e))
+
 @app.get("/diagnostic/models")
 async def diagnostic_models():
     # Safe: model names + generic error code only. Never key or raw errors.

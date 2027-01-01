@@ -76,3 +76,17 @@ app.include_router(plans_router)
   always-on background work needs cron or a paid instance.
 - Gmail/Drive/Calendar real data needs Google OAuth connect by the user.
 - Image/video/music real generation needs provider API keys (paid/free tiers).
+
+## Browse + Google connect
+
+- Frontend buttons: **Connect Google** and **Browse** (in `zevu-live-chat.js`).
+- Backend routes: `GET /auth/google/start`, `GET /auth/google/callback`,
+  `GET /auth/google/status`, `GET /browse?url=https://example.com`.
+- Render Environment (backend only, never in code/chat):
+  `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`,
+  `GOOGLE_REDIRECT_URI=https://zevu-ai-backend.onrender.com/auth/google/callback`,
+  `FRONTEND_URL=https://shiva9555.github.io/zevu-ai`,
+  `TOKEN_ENCRYPTION_KEY` (Fernet key, recommended).
+- Google Cloud Console: add exact redirect URI
+  `https://zevu-ai-backend.onrender.com/auth/google/callback`.
+- Tokens are stored backend only and never returned to frontend.
