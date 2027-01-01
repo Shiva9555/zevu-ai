@@ -13,7 +13,7 @@ var st=document.createElement('style');st.textContent='.ava,.mark{background:lin
 function instant(){var s=document.querySelector('#setSpeed');if(s&&s.value!=='instant'){s.value='instant';s.dispatchEvent(new Event('change',{bubbles:true}));}}
 document.addEventListener('DOMContentLoaded',instant);instant();
 /* --- Parallel race of free no-key APIs, fastest valid answer wins --- */
-function clean(t){t=(t||'').trim();if(t.length<2||/^(error|unauthorized|forbidden)/i.test(t)||(t[0]==='{'||t[0]==='<'||/busy right now/i.test(t)))throw new Erro
+function clean(t){t=(t||'').trim();if(t.length<2||/^(error|unauthorized|forbidden)/i.test(t)||(t[0]==='{'||t[0]==='<'||/busy right now/i.test(t)))throw new Error('bad');return t;}
 function timed(url,opt,ms,ctl){var c=new AbortController();ctl.push(c);var id=setTimeout(function(){c.abort();},ms);opt=opt||{};opt.signal=c.signal;return origFetch(url,opt).then(function(r){clearTimeout(id);if(!r.ok)throw new Error(r.status);return r.text();}).then(clean);}
 function race(prompt){
  var user=(prompt.split(/\nUser:\s*/).pop()||prompt).replace(/^(\[[^\]]*\]\s*)+/,'').slice(0,1200);
