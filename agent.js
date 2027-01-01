@@ -32,7 +32,7 @@ body{background:#262624}.main{background:#262624}.side{background:#1f1e1d}
 .zevu-row button,.zevu-row a{background:#d97757;color:#1c1713;border:0;border-radius:999px;padding:11px 18px;font-weight:700;cursor:pointer;text-decoration:none;font-size:14px}
 .zevu-row .ghost{background:transparent;color:#f0eadf;border:1px solid #5a554b}
 .zevu-out{white-space:pre-wrap;background:#1f1e1d;border:1px solid #45443f;border-radius:14px;padding:14px;margin-top:16px;font-size:14px;line-height:1.6;display:none}
-.zevu-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#f0eadf;color:#262624;padding:11px 18px;border-radius:999px;font-weight:700;font-size:14px;z-index:99;box-shadow:0 12px 34px #0008}
+.zevu-err{color:#ff9c8a;font-size:13px;font-weight:700;margin-top:10px;display:none}.zevu-history{margin-top:16px}.zevu-history h3{font-size:14px;margin:0 0 8px}.zevu-history div{background:#1f1e1d;border:1px solid #45443f;border-radius:10px;padding:9px 11px;margin:6px 0;font-size:13px;color:#d8d2c6}.zevu-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#f0eadf;color:#262624;padding:11px 18px;border-radius:999px;font-weight:700;font-size:14px;z-index:99;box-shadow:0 12px 34px #0008}
 `;
 document.head.appendChild(css);
 function toast(msg){const t=document.createElement('div');t.className='zevu-toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
@@ -81,18 +81,35 @@ function agentAction(kind){
        showOut(m,'✅ Project created and saved.\n\n'+plan);toast('Project created: '+name);},'Create project');
   }
   if(kind==='job'){
-    modal('Apply for a job','Zevu drafts your application for review. It never submits anything for you.',
-     '<label>Job title</label><input id="z-role" placeholder="e.g. Java Developer"><label>Company</label><input id="z-co" placeholder="Company name"><label>Your strengths</label><textarea id="z-sk" rows="3" placeholder="e.g. Java, SQL, Spring Boot"></textarea>',
-     m=>{const role=m.querySelector('#z-role').value.trim(),co=m.querySelector('#z-co').value.trim(),sk=m.querySelector('#z-sk').value.trim();
-       if(!role)return toast('Enter the job title first.');
-       const draft='Application draft — '+role+(co?' at '+co:'')+'\n\nDear Hiring Team,\nI am excited to apply for the '+role+' role'+(co?' at '+co:'')+'. My strengths include '+(sk||'a strong willingness to learn and build')+'. I would welcome the chance to discuss how I can contribute.\n\nThank you for your time.';
-       const all=store('zevu_applications',[]);all.unshift({role,co,sk,draft,at:Date.now()});save('zevu_applications',all);
-       const o=showOut(m,'✅ Application draft saved. Review it, then apply on the job site yourself.\n\n'+draft);
+    const history=store('zevu_applications',[]);
+    const histHtml=history.length?'<div class="zevu-history"><h3>Saved applications ('+history.length+')</h3>'+history.slice(0,5).map(a=>'<div><b>'+esc(a.role)+'</b>'+(a.co?' at '+esc(a.co):'')+'<br><small>'+new Date(a.at).toLocaleString()+(a.approved?' · Approved to open careers':' · Draft saved')+'</small></div>').join('')+'</div>':'';
+    const m=modal('Apply for a job','Zevu drafts your application for your review. Nothing is submitted without your approval.',
+     '<label>Job title *</label><input id="z-role" placeholder="e.g. AI/ML Engineer" autocomplete="off"><label>Company *</label><input id="z-co" placeholder="Company name" autocomplete="off"><label>Your strengths</label><textarea id="z-sk" rows="3">Python, Machine Learning, Generative AI, Data Science, SQL</textarea><div class="zevu-err" role="alert"></div>'+histHtml,
+     m=>{
+       const roleEl=m.querySelector('#z-role'),coEl=m.querySelector('#z-co'),skEl=m.querySelector('#z-sk'),err=m.querySelector('.zevu-err');
+       const role=roleEl.value.trim(),co=coEl.value.trim(),sk=skEl.value.trim()||'Python, Machine Learning, Generative AI, Data Science, SQL';
+       const fail=(msg,el)=>{err.textContent=msg;err.style.display='block';el.focus();el.style.borderColor='#ff9c8a';toast(msg);};
+       roleEl.style.borderColor='';coEl.style.borderColor='';err.style.display='none';
+       if(!role)return fail('Please enter the job title.',roleEl);
+       if(!co)return fail('Please enter the company name.',coEl);
+       const draft='Dear Hiring Team at '+co+',\n\nI am excited to apply for the '+role+' role at '+co+'. I am Kuruva Siva, an AI/ML Engineer and Data Scientist based in Kurnool, Andhra Pradesh, and an immediate joiner open to relocate to Bengaluru, Hyderabad, Mumbai, or Delhi NCR.\n\nMy strengths include '+sk+'. I hold a B.Tech in Computer Science (Data Science) and am pursuing an M.Tech in CSE. I have NASSCOM Gold certifications in Data Science (98%) and Artificial Intelligence Engineering (85%), completed 8 internships, published research on XGBoost ad-click fraud detection, and built Twiggy Genie, an AI agent and MCP server.\n\nI would welcome the opportunity to discuss how my AI, machine learning, and Python skills can contribute to '+co+'.\n\nThank you for your time and consideration.\n\nSincerely,\nKuruva Siva\nAI/ML Engineer | Data Scientist | GenAI Engineer\nPortfolio: https://shiva9555.github.io/kuruva-siva/\nLinkedIn: https://www.linkedin.com/in/kuruva-siva/\nGitHub: https://github.com/Shiva9555';
+       const all=store('zevu_applications',[]);
+       const entry={role,co,sk,draft,approved:false,at:Date.now()};
+       all.unshift(entry);save('zevu_applications',all.slice(0,50));
+       showOut(m,'✅ Cover letter draft saved locally. Review it below.\n\nApproval needed before submit: Zevu will not submit this application. You approve, then submit it yourself on the company site.\n\n'+draft);
        const row=m.querySelector('.zevu-row');
-       const a=document.createElement('a');a.textContent='Open LinkedIn Jobs';a.target='_blank';a.rel='noopener';
-       a.href='https://www.linkedin.com/jobs/search/?keywords='+encodeURIComponent(role);row.appendChild(a);
-       const c=document.createElement('button');c.className='ghost';c.textContent='Copy draft';
-       c.onclick=()=>navigator.clipboard?.writeText(draft).then(()=>toast('Draft copied.'));row.appendChild(c);},'Draft application');
+       row.querySelectorAll('.job-action').forEach(x=>x.remove());
+       const copy=document.createElement('button');copy.type='button';copy.className='ghost job-action';copy.textContent='Copy draft';
+       copy.onclick=async()=>{try{await navigator.clipboard.writeText(draft);toast('Draft copied.');}catch(e){const ta=document.createElement('textarea');ta.value=draft;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('Draft copied.');}};
+       const dl=document.createElement('button');dl.type='button';dl.className='ghost job-action';dl.textContent='Download';
+       dl.onclick=()=>{const blob=new Blob([draft],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Kuruva_Siva_'+co.replace(/[^a-z0-9]+/gi,'_')+'_'+role.replace(/[^a-z0-9]+/gi,'_')+'_Cover_Letter.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Cover letter downloaded.');};
+       const approve=document.createElement('button');approve.type='button';approve.className='job-action';approve.textContent='Approve & open company careers';
+       approve.onclick=()=>{entry.approved=true;entry.approvedAt=Date.now();const cur=store('zevu_applications',[]);if(cur[0]&&cur[0].at===entry.at){cur[0]=entry;save('zevu_applications',cur);}toast('Approved. Opening company careers search — submit there yourself.');window.open('https://www.google.com/search?q='+encodeURIComponent(co+' careers '+role+' apply'),'_blank','noopener');};
+       row.append(copy,dl,approve);
+       toast('Application draft ready for '+co+'.');
+     },'Draft application');
+    // Enter in title/company also drafts
+    m.querySelectorAll('#z-role,#z-co').forEach(el=>el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();m.querySelector('.save').click();}}));
   }
   if(kind==='post'){
     modal('Draft a post','Zevu saves the draft on this device so you can review and post it yourself.',
