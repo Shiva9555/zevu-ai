@@ -117,9 +117,9 @@ function panel(title,sub,bodyHTML){
 const switchRow=(key,on,icon,name,desc)=>`<div class="j-row"><span class="ic">${icon}</span><div class="grow"><b>${name}</b><small>${desc}</small></div><button class="j-switch ${on?'on':''}" data-sw="${key}" aria-label="Toggle ${esc(name)}"></button></div>`;
 
 /* ---------- Connectors & Skills ---------- */
-const CONNECTORS=[['drive','📁','Google Drive','Attach and summarize your documents'],['gmail','✉️','Gmail','Draft and summarize emails'],['calendar','📅','Google Calendar','Plan around your schedule'],['github','🐙','GitHub','Review code and repositories'],['notion','📓','Notion','Notes and project pages'],['slack','💬','Slack','Team messages and threads'],['youtube','▶️','YouTube','Summarize videos and transcripts'],['web','🌐','Web search','Fresh facts with sources']];
+const CONNECTORS=[['gmail','✉️','Gmail','Draft and summarize emails','https://mail.google.com'],['drive','📁','Google Drive','Attach and summarize your documents','https://drive.google.com'],['calendar','📅','Google Calendar','Plan around your schedule','https://calendar.google.com'],['instagram','📷','Instagram','Posts and messages','https://www.instagram.com'],['whatsapp','💬','WhatsApp','Messages and sharing','https://web.whatsapp.com'],['linkedin','💼','LinkedIn','Jobs and posts','https://www.linkedin.com'],['github','🐙','GitHub','Review code and repositories','https://github.com'],['youtube','▶️','YouTube','Summarize videos and transcripts','https://www.youtube.com']];
 const SKILLS=[['writing','✍️','Writing','Clear emails, essays and posts','Write clearly and warmly, with good structure.'],['coding','💻','Coding','Code, debugging and explanations','Give working code with brief explanations.'],['study','🧠','Study & Mindmaps','Notes, quizzes and mindmaps','Teach step by step; use headings, bullet points and a mindmap outline.'],['research','🔎','Research','Compare options with pros and cons','Be thorough, compare options, and note uncertainty.'],['data','📊','Data & Tables','Tables, calculations and charts','Prefer tidy tables and show calculations.'],['image','🎨','Image prompts','Detailed prompts for image tools','Write vivid, detailed image-generation prompts.'],['career','💼','Career','Resumes, interviews and LinkedIn','Be practical and results-focused.'],['telugu','🪔','Telugu helper','Explain in simple Telugu + English','Explain simply, mixing Telugu (in English letters) and English.']];
-function openConnectors(){const o=panel('🔌 Connectors','Turn a connector on to let Jaddo use it in chat. Choices are saved on this device; account sign-in is asked only when a connector needs your private data.',CONNECTORS.map(c=>switchRow(c[0],!!connectors[c[0]],c[1],c[2],c[3])).join(''));
+function openConnectors(){const o=panel('🔌 Connectors','Connect opens the official site — sign-in stays there and Zevu never sees or shows your password. Toggle = use in chat on this device; not connected inside Zevu until backend OAuth is set up.',CONNECTORS.map(c=>switchRow(c[0],!!connectors[c[0]],c[1],c[2],c[3]+' · '+(connectors[c[0]]?'On in chat':'Not connected in Zevu yet'))+'<div style="text-align:right;margin:-6px 0 8px"><a target="_blank" rel="noopener" href="'+c[4]+'" style="color:#e8a184;font-size:13px;font-weight:600">Connect ↗</a></div>').join(''));
  o.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{const k=b.dataset.sw;connectors[k]=!connectors[k];b.classList.toggle('on',connectors[k]);store.set('zevu_connectors',connectors);toast(connectors[k]?'🔌 '+k+' connector on':'Connector off')})}
 function openSkills(){const o=panel('✨ Skills','Active skills shape how Jaddo answers. You can turn on more than one.',SKILLS.map(s=>switchRow(s[0],!!skills[s[0]],s[1],s[2],s[3])).join(''));
  o.querySelectorAll('[data-sw]').forEach(b=>b.onclick=()=>{const k=b.dataset.sw;skills[k]=!skills[k];b.classList.toggle('on',skills[k]);store.set('zevu_skills',skills);toast(skills[k]?'✨ Skill on: '+k:'Skill off')})}
@@ -208,6 +208,7 @@ function buildSettings(){
  const sw=(id,on)=>`<button class="j-switch ${on?'on':''}" id="${id}" aria-label="Toggle"></button>`;
  modal.innerHTML=`<h2 style="display:flex;align-items:center;gap:10px"><span style="width:38px;height:38px;display:inline-block">${JADDO}</span>Settings</h2><p class="sub">Zevu AI by KURUVA SIVA · Jaddo is your assistant · everything here is saved on this device.</p>
  <div class="j-sec">Profile</div>
+ ${row('⭐','Zevu Plus','₹199/month · ₹499/3 months · ₹899/6 months · ₹1,499/year','<span>Free plan</span>')}
  ${row('🙂','Your name','Used in Jaddo\'s greeting',`<input type="text" id="js-name" value="${esc(S.name)}">`)}
  ${row('🤖','Default model','Model shown in the composer',sel('js-model',[['GPT','GPT'],['Claude','Claude'],['Gemini','Gemini'],['Llama','Llama']],S.model))}
  <div class="j-sec">Appearance</div>
@@ -222,17 +223,18 @@ function buildSettings(){
  ${row('🗣️','Auto-speak replies','Jaddo reads every new reply aloud',sw('js-auto',S.autoSpeak))}
  ${row('🎤','Mic language','Language you speak to Jaddo',sel('js-lang',[['en-IN','English (India)'],['en-US','English (US)'],['te-IN','Telugu'],['hi-IN','Hindi'],['ta-IN','Tamil'],['kn-IN','Kannada'],['ml-IN','Malayalam']],S.micLang))}
  ${row('🧪','Test voice & mic','Hear Jaddo, then try dictation',`<span style="display:flex;gap:6px"><button class="j-btn" id="js-test-tts">🔊 Test speaker</button><button class="j-btn" id="js-test-mic">🎤 Test mic</button></span>`)}
- <div class="j-sec">Chat</div>
+ <div class="j-sec">Connectors & Memory</div>
  ${row('↩️','Enter to send','Off = Enter makes a new line',sw('js-enter',S.enterSend))}
  ${row('🔌','Connectors','Drive, Gmail, GitHub and more','<button class="j-btn" id="js-conn">Open</button>')}
  ${row('✨','Skills','Writing, coding, study and more','<button class="j-btn" id="js-skills">Open</button>')}
  ${row('🧠','Artifacts','Mindmaps and creations','<button class="j-btn" id="js-art">Open</button>')}
- <div class="j-sec">Data & privacy</div>
+ <div class="j-sec">Privacy</div>
+ ${row('🔒','Secure password','Passwords are never shown in Zevu. Sign-in only on official sites / secure vault — never type a password into chat.','')}
  ${row('⬇️','Export chats','Download your chats as a file','<button class="j-btn" id="js-export">Export</button>')}
  ${row('🗑️','Clear recent chats','Removes saved chats from this device','<button class="j-btn" id="js-clear">Clear</button>')}
  ${row('🧹','Clear artifacts','Removes saved mindmaps','<button class="j-btn" id="js-clear-art">Clear</button>')}
  ${row('🔒','Privacy','Chats, files and settings stay in your browser. PDFs are read on your device; only the text you send goes to the AI.', '')}
- <div class="j-sec">About</div>
+ <div class="j-sec">Help</div>
  ${row('💚','Zevu AI','Fast replies powered by Pollinations AI. Mascot: Jaddo, Zevu\'s own original symbol.','<span style="color:#8f8b80;font-size:12.5px">v2 · Jaddo</span>')}
  <button class="j-close" id="js-done">Done</button>`;
  const bind=(id,key,cast)=>{const el=modal.querySelector('#'+id);if(el)el.onchange=()=>{S[key]=cast?cast(el.value):el.value;saveS();applySettings()}};

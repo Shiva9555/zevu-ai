@@ -14,20 +14,19 @@ body{padding-bottom:86px}.comp{margin-bottom:74px}
 .zv-card input{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #ffffff2a;background:#171717;color:#fff;margin:8px 0}
 `;document.head.appendChild(css);
 const modal=document.createElement('div');modal.className='zv-modal';
-const conns=[['GitHub','Repos, issues and code'],['Gmail','Read and draft mail'],['Google Drive','Files and docs'],['Calendar','Events and reminders'],['WhatsApp','Messages and sharing']];
+const conns=[['Gmail','Read and draft mail','https://mail.google.com'],['Google Drive','Files and docs','https://drive.google.com'],['Calendar','Events and reminders','https://calendar.google.com'],['Instagram','Posts and messages','https://www.instagram.com'],['WhatsApp','Messages and sharing','https://web.whatsapp.com'],['LinkedIn','Jobs and posts','https://www.linkedin.com'],['GitHub','Repos, issues and code','https://github.com']];
 modal.innerHTML='<div class="zv-card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="zvTitle">Connectors</h2><button class="zv-btn off" id="zvClose">Close</button></div><p id="zvSub" style="opacity:.75"></p><div id="zvBody"></div></div>';
 document.body.appendChild(modal);
 const $=s=>modal.querySelector(s);
 function open(kind){
  $('#zvTitle').textContent=kind==='settings'?'Settings':'Connectors';
- $('#zvSub').textContent=kind==='settings'?'Backend and preferences for Zevu.':'Connect tools so Jaddo can help. Toggles saved on this device; real OAuth via backend.';
+ $('#zvSub').textContent=kind==='settings'?'Backend and preferences for Zevu.':'Connect opens the official site. Sign-in stays there — Zevu never sees or shows your password. Not connected inside Zevu until backend OAuth is set up.';
  if(kind==='settings'){
-  $('#zvBody').innerHTML='<label>Render backend URL<input id="zvBackend" placeholder="https://zevu-ai.onrender.com" value="'+(localStorage.getItem('zevu_backend')||'')+'"></label><button class="zv-btn" id="zvSave">Save</button> <button class="zv-btn off" id="zvTest">Test /api/health</button><p id="zvStatus"></p>';
+  $('#zvBody').innerHTML='<div class="zv-row"><div><b>👤 KURUVA SIVA</b><div style="opacity:.7;font-size:13px">Zevu Plus ₹199/month · ₹499/3m · ₹899/6m · ₹1,499/year</div></div><span>Free</span></div><div class="zv-row"><div><b>🔒 Secure password</b><div style="opacity:.7;font-size:13px">Passwords are never shown. Sign-in only on official sites / secure vault.</div></div></div><label>Render backend URL<input id="zvBackend" placeholder="https://zevu-ai.onrender.com" value="'+(localStorage.getItem('zevu_backend')||'')+'"></label><button class="zv-btn" id="zvSave">Save</button> <button class="zv-btn off" id="zvTest">Test /api/health</button><p id="zvStatus"></p>';
   $('#zvSave').onclick=()=>{localStorage.setItem('zevu_backend',$('#zvBackend').value.trim().replace(/\/$/,''));$('#zvStatus').textContent='Saved.';};
   $('#zvTest').onclick=async()=>{const base=($('#zvBackend').value.trim()||location.origin).replace(/\/$/,'');$('#zvStatus').textContent='Checking '+base+'/api/health ...';try{const r=await fetch(base+'/api/health');$('#zvStatus').textContent='Backend: '+r.status+' '+(await r.text()).slice(0,160);}catch(e){$('#zvStatus').textContent='Not reachable yet - deploy on Render first, then paste its URL.';}};
  }else{
-  $('#zvBody').innerHTML=conns.map(c=>{const on=localStorage.getItem('zevu_conn_'+c[0])==='1';return '<div class="zv-row"><div><b>'+c[0]+'</b><div style="opacity:.7;font-size:13px">'+c[1]+'</div></div><button class="zv-btn'+(on?'':' off')+'" data-conn="'+c[0]+'">'+(on?'Connected':'Connect')+'</button></div>';}).join('');
-  modal.querySelectorAll('[data-conn]').forEach(b=>b.onclick=()=>{const k='zevu_conn_'+b.dataset.conn;localStorage.setItem(k,localStorage.getItem(k)==='1'?'0':'1');open('connectors');});
+  $('#zvBody').innerHTML=conns.map(c=>'<div class="zv-row"><div><b>'+c[0]+'</b><div style="opacity:.7;font-size:13px">'+c[1]+' · Not connected in Zevu yet</div></div><a class="zv-btn off" style="text-decoration:none" target="_blank" rel="noopener" href="'+c[2]+'">Connect</a></div>').join('');
  }
  modal.classList.add('open');
 }

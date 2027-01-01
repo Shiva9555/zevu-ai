@@ -10,6 +10,13 @@
   var prevFetch = window.fetch.bind(window);
 
   var A = {
+    greeting: 'Hello Siva! 👋 I am Jaddo, your Zevu AI assistant. Ask me for jobs, code, writing, or say "connect Gmail".',
+    who: 'I am **Jaddo**, the assistant inside **Zevu AI** by **KURUVA SIVA**. I help with chat, code, jobs, writing, voice, images and connectors — and I ask your approval before submitting anything.',
+    pricing: '**Zevu Plus pricing:** ₹199/month, ₹499/3 months, ₹899/6 months, ₹1,499/year. Free chat works now; Plus payment starts after Razorpay setup.',
+    connectors: '**Connectors:** tap Connectors in the sidebar. Gmail, Drive, Calendar, Instagram, WhatsApp, LinkedIn and GitHub open their official sites — sign-in stays there, Zevu never sees or shows your password. Inside-Zevu connection needs backend OAuth setup.',
+    jobs: '**Jobs help, direct:** tell me role + location (example: "AI Engineer jobs in Hyderabad, fresher"). I will shortlist roles, prepare your resume message, and ask your approval before applying. Also see IndiaWorkGuide daily jobs.',
+    codeHelp: '**Code help:** tell me language + task (example: "Python code to reverse a string"). I give complete working code first, then a short explanation.',
+    settings: '**Settings:** tap ⚙ Settings — Profile, Zevu Plus ₹199, Appearance, Voice, Connectors, Memory, Privacy and Help. Passwords are never shown; sign-in only on official sites / secure vault.',
     sql: '**SQL (Structured Query Language)** is the standard language used to store, retrieve, update and delete data in relational databases, where data is organised in tables of rows and columns.\n\nKey commands:\n- SELECT - read data\n- INSERT - add new rows\n- UPDATE - change existing rows\n- DELETE - remove rows\n- CREATE / ALTER / DROP - manage tables\n\nExample:\n```sql\nSELECT name, marks FROM students WHERE marks > 80 ORDER BY marks DESC;\n```\nPopular SQL databases: MySQL, PostgreSQL, SQL Server, Oracle and SQLite.',
     dataScience: '**Data science** is the field of extracting useful insights from data using statistics, programming and machine learning.\n\nWhat a data scientist does:\n- Collects and cleans data (SQL, Python, spreadsheets)\n- Explores and visualises it to find patterns\n- Builds models that predict or classify (machine learning)\n- Explains results so people can make decisions\n\nCommon tools: Python (pandas, NumPy, scikit-learn), SQL, Jupyter, Tableau / Power BI.\nIn short: data science turns raw data into answers and predictions.',
     python: '**Python** is a high-level, easy-to-read programming language created by Guido van Rossum, known for its simple syntax and huge library ecosystem.\n\nUsed for:\n- Data science and machine learning (pandas, NumPy, scikit-learn)\n- Web backends (Django, Flask, FastAPI)\n- Automation and scripting\n- AI, testing and everyday tools\n\nExample:\n```python\nname = "Zevu"\nprint("Hello", name)\n```\nPython is dynamically typed and interpreted, so code runs line by line without a separate compile step.',
@@ -32,6 +39,13 @@
     if (q === 'data science' || q === 'datascience') return 'dataScience';
     if (q === 'python' || q === 'python language' || q === 'python programming') return 'python';
     if (q === 'java' || q === 'java language' || q === 'java programming') return 'java';
+    if (/^(hi|hello|hey|namaste|hello sir|hi sir|hello bro|hi bro|good morning|good afternoon|good evening)$/.test(q)) return 'greeting';
+    if (/who are you|your name|what are you|about zevu|about jaddo/.test(q)) return 'who';
+    if (/price|pricing|plan|plans|cost|subscription|₹|199|499|899|1499|1,499/.test(q)) return 'pricing';
+    if (/connector|connect gmail|connect drive|connect instagram|connect whatsapp|connect linkedin|gmail|google drive/.test(q)) return 'connectors';
+    if (/\bjobs?\b|job apply|apply job|fresher job|hiring|vacancy/.test(q)) return 'jobs';
+    if (/settings|password|secure|privacy/.test(q)) return 'settings';
+    if (/^(code|write code|help.*code|coding help)$/.test(q)) return 'codeHelp';
     return null;
   }
 

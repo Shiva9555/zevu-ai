@@ -41,24 +41,24 @@
 
   /* ---- Real sign-in pages for Add Account ---- */
   var ACCOUNTS = {
-    'LinkedIn': 'https://www.linkedin.com/login',
-    'Gmail': 'https://accounts.google.com/signin/v2/identifier?service=mail',
-    'Google Drive': 'https://accounts.google.com/signin/v2/identifier?service=drive',
-    'Drive': 'https://accounts.google.com/signin/v2/identifier?service=drive',
-    'Google Calendar': 'https://accounts.google.com/signin/v2/identifier?service=cl',
-    'Calendar': 'https://accounts.google.com/signin/v2/identifier?service=cl',
-    'Instagram': 'https://www.instagram.com/accounts/login/',
-    'GitHub': 'https://github.com/login',
-    'YouTube': 'https://accounts.google.com/signin/v2/identifier?service=youtube',
-    'Notion': 'https://www.notion.so/login',
-    'Slack': 'https://slack.com/signin',
-    'X': 'https://x.com/i/flow/login',
-    'Twitter': 'https://x.com/i/flow/login',
-    'Facebook': 'https://www.facebook.com/login/',
+    'LinkedIn': 'https://www.linkedin.com',
+    'Gmail': 'https://mail.google.com',
+    'Google Drive': 'https://drive.google.com',
+    'Drive': 'https://drive.google.com',
+    'Google Calendar': 'https://calendar.google.com',
+    'Calendar': 'https://calendar.google.com',
+    'Instagram': 'https://www.instagram.com',
+    'GitHub': 'https://github.com',
+    'YouTube': 'https://www.youtube.com',
+    'Notion': 'https://www.notion.so',
+    'Slack': 'https://slack.com',
+    'X': 'https://x.com',
+    'Twitter': 'https://x.com',
+    'Facebook': 'https://www.facebook.com',
     'WhatsApp': 'https://web.whatsapp.com/',
     'Telegram': 'https://web.telegram.org/',
-    'Spotify': 'https://accounts.spotify.com/login',
-    'Zoom': 'https://zoom.us/signin'
+    'Spotify': 'https://open.spotify.com',
+    'Zoom': 'https://zoom.us'
   };
 
   function visible(el) {
@@ -88,11 +88,11 @@
       if (!card.querySelector('button,input,[role="switch"]')) return;
       var a = document.createElement('a');
       a.dataset.zevuAdd = key;
-      a.textContent = 'Add account';
+      a.textContent = 'Connect';
       a.href = ACCOUNTS[key];
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
-      a.setAttribute('aria-label', 'Add ' + key + ' account - opens the real ' + key + ' sign-in page in a new tab');
+      a.setAttribute('aria-label', 'Connect ' + key + ' - opens the official ' + key + ' site in a new tab. Sign-in stays there; Zevu never sees your password.');
       a.style.cssText = 'display:inline-block;margin:8px 0 4px;padding:7px 14px;border-radius:999px;background:#6d5cff;color:#fff;font-size:13px;font-weight:600;text-decoration:none';
       card.appendChild(a);
     });
@@ -141,6 +141,6 @@
   }
 
   new MutationObserver(enhance).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class','style','hidden'] });
-  document.addEventListener('DOMContentLoaded', enhance); setInterval(enhance, 1500); setInterval(addByToggle, 1500); function addByToggle(){document.querySelectorAll('button[aria-label^="Toggle "]').forEach(function(b){var name=b.getAttribute('aria-label').slice(7).trim();var url=ACCOUNTS[name];if(!url)return;var row=b.parentElement;if(!row||row.querySelector('a[data-zevu-add]'))return;var a=document.createElement('a');a.dataset.zevuAdd=name;a.textContent='Add account';a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','Add '+name+' account - opens the real '+name+' sign-in page in a new tab');a.style.cssText='display:inline-block;margin:8px 0 4px 12px;padding:7px 14px;border-radius:999px;background:#6d5cff;color:#fff;font-size:13px;font-weight:600;text-decoration:none;flex:none';row.appendChild(a);});} document.addEventListener('click', function () { setTimeout(enhance, 300); }, true);
+  document.addEventListener('DOMContentLoaded', enhance); setInterval(enhance, 1500); setInterval(addByToggle, 1500); function addByToggle(){document.querySelectorAll('button[aria-label^="Toggle "]').forEach(function(b){var name=b.getAttribute('aria-label').slice(7).trim();var url=ACCOUNTS[name];if(!url)return;var row=b.parentElement;if(!row||row.querySelector('a[data-zevu-add]'))return;var a=document.createElement('a');a.dataset.zevuAdd=name;a.textContent='Connect';a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','Connect '+name+' - opens the official '+name+' site. Sign-in stays there; Zevu never sees your password.');a.style.cssText='display:inline-block;margin:8px 0 4px 12px;padding:7px 14px;border-radius:999px;background:#6d5cff;color:#fff;font-size:13px;font-weight:600;text-decoration:none;flex:none';row.appendChild(a);});} document.addEventListener('click', function () { setTimeout(enhance, 300); }, true);
   enhance();
 })();
