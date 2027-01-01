@@ -24,7 +24,7 @@ keys + store money matrame kavali — code tho ravu, fake ga cheppamu.
 | 10. Publish | Listing, data-safety, privacy/terms/delete pages, 8 screenshots + feature graphic assets, checklist | ✅ 100% | Play $25, Apple $99/year |
 
 ## Tests
-`npm test` — 14/14 pass. No real keys in repo.
+`npm test` — 23/23 pass (2027-01-01 steps 3-9 upload check). No real keys in repo.
 
 ## Live blockers (Siva action / money only)
 1. OAuth app keys + CONNECTOR_STATE_SECRET + TOKEN_ENCRYPTION_KEY (Render env)
@@ -53,3 +53,15 @@ keys + store money matrame kavali — code tho ravu, fake ga cheppamu.
 - Connectors connect buttons (OAuth start; keys pending honest disabled)
 - Apply inline form in panel -> inline draft card
 - Generative blue design, badge v3.0
+
+## Steps 3-9 upload check (2027-01-01 19:17 IST)
+All code files present locally, tests 23/23 pass. Upload these to GitHub:
+- Step 3 AI: backend/server.js, backend/tasks.js, step345.js, index.html, answers.js, speed.js
+- Step 4 Voice/Image: step345.js, zevu-steps.js, index.html
+- Step 5 Browser Agent: agent.js, backend/agent.js, browser-worker/worker.js, browser-worker/package.json, browser-worker/README.md, zevu-v2.js
+- Step 6 Connectors: backend/connectors.js, backend/.env.example, .env.example, zevu-v2.js
+- Step 7 MCP: backend/mcp-server.js
+- Step 8 Approval: backend/tasks.js, backend/agent.js, zevu-v2.js, agent.js
+- Step 9 Payment: backend/payments.js, zevu-steps.js
+- Shared: backend/store.js, backend/db.js, backend/package.json, package.json, PROCESS.md, backend/tests/zevu.test.js
+Live blockers unchanged: connector OAuth keys (LinkedIn env save/deploy), Razorpay keys, worker token/logged-in profile. No fake direct submit/post/send.
