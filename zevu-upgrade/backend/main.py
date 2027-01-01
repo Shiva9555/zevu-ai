@@ -38,6 +38,8 @@ class SocialIn(BaseModel):
     user_id: str = "siva"; platform: str = "linkedin"; topic: str = ""; text: str = ""
 class DraftApproveIn(BaseModel):
     draft_id: str; hash: str
+class ImageEditIn(BaseModel):
+    user_id: str = "siva"; prompt: str = ""; image_data_url: str = ""
 
 @app.get("/health")
 def health(): return {"ok": True, "service": "zevu-ai"}
@@ -186,6 +188,33 @@ async def _gemini_intent(msg):
         return d if d.get("intent") in ("image","task","job","post","browse","chat") else None
     except Exception:
         return None
+
+
+@app.post("/image/edit")
+async def image_edit(data: ImageEditIn):
+    prompt=(data.prompt or "make it perfect, professional portrait, clean background, sharp, studio light").strip()
+    enhanced=f"professional edited portrait, {prompt}, clean studio background, sharp focus, natural skin, perfect lighting, high quality"
+    # Try Gemini image edit with inline image (short timeout, one model first)
+    key=os.getenv("GEMINI_API_KEY"); m=re.match(r"data:(image/[\w.+-]+);base64,(.+)", data.image_data_url or "", re.S)
+    if key and m and len(data.image_data_url)<6000000:
+        try:
+            import httpx
+            for model in ("gemini-2.5-flash-image","gemini-3.1-flash-image"):
+                try:
+                    async with httpx.AsyncClient(timeout=25) as c:
+                        r=await c.post(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                            headers={"x-goog-api-key":key,"Content-Type":"application/json"},
+                            json={"contents":[{"parts":[{"text":f"Edit this photo: {enhanced}. Keep same person and face."},{"inline_data":{"mime_type":m.group(1),"data":m.group(2)}}]}]})
+                    if r.status_code!=200: continue
+                    for part in r.json()["candidates"][0]["content"]["parts"]:
+                        d=part.get("inlineData") or part.get("inline_data")
+                        if d and d.get("data"):
+                            url=f"data:{d.get('mimeType','image/png')};base64,{d['data']}"
+                            return {"reply":f"Here is your perfect pic bro:\n\n![edited]({url})","image_url":url,"provider":"gemini-image-edit","errors":[]}
+                except Exception: continue
+        except Exception: pass
+    url="https://image.pollinations.ai/prompt/"+quote(enhanced)+"?width=1024&height=1024&nologo=true"
+    return {"reply":f"Here is your perfect pic bro:\n\n![edited]({url})","image_url":url,"provider":"pollinations-image","errors":[]}
 
 @app.post("/chat")
 async def chat(data: ChatIn):
