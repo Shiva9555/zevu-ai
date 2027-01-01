@@ -1,0 +1,86 @@
+/* Zevu speed fix v1: parallel race, 8s cap, instant fallback, Chrome TTS, mic help, premium Z icon */
+(function(){
+'use strict';
+var TIMEOUT=8000, origFetch=window.fetch.bind(window);
+/* --- Premium Z favicon / app icon (gold Z on deep-teal gradient) --- */
+var svg="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#0f766e'/><stop offset='.55' stop-color='#083f3a'/><stop offset='1' stop-color='#021f1c'/></linearGradient><linearGradient id='z' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#fef3c7'/><stop offset='.5' stop-color='#f59e0b'/><stop offset='1' stop-color='#b45309'/></linearGradient></defs><rect width='512' height='512' rx='112' fill='url(#g)'/><rect x='18' y='18' width='476' height='476' rx='96' fill='none' stroke='#f59e0b' stroke-opacity='.55' stroke-width='6'/><path d='M132 128h248v44L212 340h176v44H132v-44l168-168H132z' fill='url(#z)'/></svg>";
+var icon='data:image/svg+xml,'+encodeURIComponent(svg);
+['icon','apple-touch-icon','shortcut icon'].forEach(function(rel){var l=document.querySelector("link[rel='"+rel+"']")||document.createElement('link');l.rel=rel;l.type='image/svg+xml';l.href=icon;document.head.appendChild(l);});
+var st=document.createElement('style');st.textContent='.ava{background:linear-gradient(135deg,#0f766e,#021f1c)!important;color:#fbbf24!important;border:2px solid #f59e0b;font-weight:900;box-shadow:0 4px 18px rgba(245,158,11,.45)}';document.head.appendChild(st);
+/* preconnect so first reply skips DNS/TLS */
+['https://text.pollinations.ai','https://api.llm7.io'].forEach(function(h){var l=document.createElement('link');l.rel='preconnect';l.href=h;l.crossOrigin='anonymous';document.head.appendChild(l);});
+/* default to instant display (typing animation alone added ~10-20s) */
+function instant(){var s=document.querySelector('#setSpeed');if(s&&s.value!=='instant'){s.value='instant';s.dispatchEvent(new Event('change',{bubbles:true}));}}
+document.addEventListener('DOMContentLoaded',instant);instant();
+/* --- Parallel race of free no-key APIs, fastest valid answer wins --- */
+function clean(t){t=(t||'').trim();if(t.length<2||/^(error|unauthorized|forbidden)/i.test(t)||t[0]==='{')throw new Error('bad');return t;}
+function timed(url,opt,ms,ctl){var c=new AbortController();ctl.push(c);var id=setTimeout(function(){c.abort();},ms);opt=opt||{};opt.signal=c.signal;return origFetch(url,opt).then(function(r){clearTimeout(id);if(!r.ok)throw new Error(r.status);return r.text();}).then(clean);}
+function race(prompt){
+ var user=(prompt.split(/\nUser:\s*/).pop()||prompt).slice(0,1200);
+ var short='You are Zevu AI by KURUVA SIVA. Reply helpfully and concisely (under 120 words unless asked for detail). User: '+user;
+ var ctl=[],t0=performance.now();
+ var p1=timed('https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai-fast',{},TIMEOUT,ctl);
+ var p2=origFetch('https://api.llm7.io/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'default',messages:[{role:'user',content:short}],max_tokens:350})}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(j){return clean(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content);});
+ /* hedged duplicate: if Pollinations is slow, a fresh request often lands first */
+ var p3=new Promise(function(res,rej){setTimeout(function(){timed('https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai-fast&seed='+(Date.now()%99999),{},TIMEOUT-2500,ctl).then(res,rej);},2500);});
+ var deadline=new Promise(function(_,rej){setTimeout(function(){rej(new Error('8s timeout'));},TIMEOUT);});
+ return Promise.race([Promise.any([p1,p2,p3]),deadline]).then(function(ans){ctl.forEach(function(c){try{c.abort();}catch(e){}});window.__zevuLastMs=Math.round(performance.now()-t0);console.info('[Zevu] reply in '+window.__zevuLastMs+'ms');return new Response(ans,{status:200,headers:{'Content-Type':'text/plain'}});});
+ /* on total failure this rejects -> index.html catch shows instant local reply() */
+}
+window.fetch=function(url,opt){var u=String(url&&url.url||url);if(u.indexOf('text.pollinations.ai')>-1){var prompt=decodeURIComponent(u.split('text.pollinations.ai/')[1].split('?')[0]);return race(prompt);}return origFetch(url,opt);};
+/* warm the connection in idle time */
+(window.requestIdleCallback||function(f){setTimeout(f,1500);})(function(){origFetch('https://text.pollinations.ai/hi?model=openai-fast').catch(function(){});});
+/* --- Toast helper --- */
+function toast(msg,ms){var d=document.createElement('div');d.textContent=msg;d.style.cssText='position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:99999;background:#083f3a;color:#fef3c7;border:1px solid #f59e0b;padding:12px 16px;border-radius:14px;max-width:92vw;font:14px system-ui;box-shadow:0 8px 30px rgba(0,0,0,.4)';document.body.appendChild(d);setTimeout(function(){d.remove();},ms||6000);}
+window.__zevuToast=toast;
+/* --- Chrome TTS fix: chunk, keep utterance alive, resume() anti-pause, load voices --- */
+var voices=[];function loadVoices(){try{voices=speechSynthesis.getVoices()||[];}catch(e){}}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
+function speak(text){
+ if(!('speechSynthesis' in window)){toast('Text-to-speech is not supported in this browser. Try Chrome.');return;}
+ text=(text||'').replace(/[#*_`>]/g,'').replace(/\s+/g,' ').trim();if(!text)return;
+ speechSynthesis.cancel();loadVoices();
+ var voice=voices.find(function(v){return /en[-_]IN/i.test(v.lang);})||voices.find(function(v){return /^en/i.test(v.lang)&&/Google|Natural|Neural/i.test(v.name);})||voices.find(function(v){return /^en/i.test(v.lang);});
+ var chunks=text.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[text];var queue=[];
+ chunks.forEach(function(c){while(c.length>180){var cut=c.lastIndexOf(' ',180);queue.push(c.slice(0,cut>60?cut:180));c=c.slice(cut>60?cut:180);}if(c.trim())queue.push(c.trim());});
+ var keep=setInterval(function(){if(speechSynthesis.speaking&&!speechSynthesis.paused)return;try{speechSynthesis.resume();}catch(e){}if(!speechSynthesis.speaking&&!speechSynthesis.pending)clearInterval(keep);},5000);
+ window.__zevuUtter=[];
+ queue.forEach(function(c){var u=new SpeechSynthesisUtterance(c);u.lang=(voice&&voice.lang)||'en-IN';if(voice)u.voice=voice;u.rate=1;u.pitch=1;u.onerror=function(e){if(e.error&&e.error!=='canceled'&&e.error!=='interrupted')toast('Speaker error: '+e.error+'. Tap the speaker again.');};window.__zevuUtter.push(u);speechSynthesis.speak(u);});
+ try{speechSynthesis.resume();}catch(e){}
+}
+window.__zevuSpeak=speak;
+if(window.ZevuJaddo)window.ZevuJaddo.speak=speak;
+/* intercept existing speaker / Listen / test-TTS buttons (capture, before old handler) */
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('button');if(!b)return;
+ var label=((b.textContent||'')+' '+(b.title||'')+' '+(b.id||'')).toLowerCase();
+ if(/listen|speaker|tts|🔊|🔈|🗣/.test(label)){
+   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+   if(speechSynthesis.speaking){speechSynthesis.cancel();return;}
+   var row=b.closest('.row,.msg,.ans,li,article,div');var txt=row?row.innerText:'';
+   txt=txt.replace(/Copy|Listen|🔊|🔈/g,'').trim();
+   if(!txt||/test tts/i.test(label))txt='Hello, I am Zevu AI. Speaker is working.';
+   speak(txt);
+ }
+},true);
+/* --- Mic: permission help + clear errors (capture, replaces silent failure) --- */
+document.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('#mic');if(!b)return;
+ e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+ var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){toast('Voice input needs Chrome or Edge. In Chrome: tap the lock icon in the address bar > Site settings > Microphone > Allow, then reload.',9000);return;}
+ function start(){
+  var r=new SR();r.lang='en-IN';r.interimResults=true;r.continuous=false;
+  var inp=document.querySelector('#inp');b.textContent='🔴';toast('Listening… speak now',3000);
+  r.onresult=function(ev){var t='';for(var i=0;i<ev.results.length;i++)t+=ev.results[i][0].transcript;if(inp){inp.value=t;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.focus();}};
+  r.onerror=function(ev){b.textContent='🎤';
+    if(ev.error==='not-allowed'||ev.error==='service-not-allowed')toast('Microphone blocked. Fix: tap the lock/tune icon left of the address > Site settings > Microphone > Allow, then reload this page. Also check phone Settings > Apps > Chrome > Permissions > Microphone.',12000);
+    else if(ev.error==='no-speech')toast('No speech heard. Tap 🎤 and speak closer to the phone.');
+    else if(ev.error==='network')toast('Voice needs internet in Chrome. Check connection and retry.');
+    else toast('Mic error: '+ev.error+'. Tap 🎤 to retry.');};
+  r.onend=function(){b.textContent='🎤';};
+  try{r.start();}catch(err){toast('Mic already listening…');}
+ }
+ if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:'microphone'}).then(function(p){if(p.state==='denied'){toast('Microphone is blocked for this site. Tap the lock/tune icon left of the address > Site settings > Microphone > Allow, then reload.',12000);}else start();}).catch(start);}else start();
+},true);
+})();
