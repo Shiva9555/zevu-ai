@@ -56,7 +56,7 @@ async function call(name, args = {}) {
       note: 'Draft only — approval required before any submit.' };
     case 'zevu_health': return { aiConfigured: !!(geminiApiKey() || process.env.CLAUDE_API_KEY),
       connectors: connectors.list().map(c => ({ id: c.id, status: c.status })),
-      paymentsConfigured: payments.configured(), browserWorkerConfigured: !!process.env.BROWSER_WORKER_URL };
+      paymentsConfigured: payments.configured(), browserWorkerConfigured: agent.workerConfigured(), browserWorkerUrl: agent.workerUrl() || null };
     default: throw new Error('unknown tool ' + name);
   }
 }

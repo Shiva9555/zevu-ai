@@ -1,13 +1,32 @@
 // Browser-agent worker queue with approval gate + proof log.
 // Flow: plan -> job queued -> (risky) awaiting_approval -> user approves ->
-// run: if BROWSER_WORKER_URL is set, the job is POSTed to that logged-in
-// browser worker; otherwise it ends blocked_external_worker with an honest
-// proof entry. It NEVER fakes a post/apply/send as done.
+// run: approved jobs are POSTed to the live browser worker (default URL
+// below; BROWSER_WORKER_URL overrides, 'off' disables). It NEVER fakes a
+// post/apply/send as done.
 const store = require('./store');
 const RISKY = ['post', 'apply', 'send', 'upload', 'delete', 'pay', 'submit', 'message', 'reply', 'connect'];
 const SITES = [['linkedin', 'LinkedIn'], ['instagram', 'Instagram'], ['whatsapp', 'WhatsApp'],
   ['gmail', 'Gmail'], ['mail', 'Gmail'], ['drive', 'Google Drive'], ['calendar', 'Google Calendar'],
   ['github', 'GitHub'], ['job', 'Job site'], ['naukri', 'Naukri'], ['indeed', 'Indeed']];
+const DEFAULT_WORKER_URL = 'https://zevu-browser-worker.onrender.com';
+const SITE_URLS = { LinkedIn:'https://www.linkedin.com/feed/', Instagram:'https://www.instagram.com/',
+  WhatsApp:'https://web.whatsapp.com/', Gmail:'https://mail.google.com/', 'Google Drive':'https://drive.google.com/',
+  'Google Calendar':'https://calendar.google.com/', GitHub:'https://github.com/', Naukri:'https://www.naukri.com/',
+  Indeed:'https://www.indeed.com/', 'Job site':'https://www.linkedin.com/jobs/', Web:'https://www.google.com/' };
+function workerUrl() {
+  const v = String(process.env.BROWSER_WORKER_URL ?? '').trim();
+  if (/^(off|none|disabled)$/i.test(v)) return '';
+  return (v || DEFAULT_WORKER_URL).replace(/\/+$/, '');
+}
+function workerConfigured() { return !!workerUrl(); }
+async function workerHealth(fetchImpl = fetch) {
+  const url = workerUrl(); if (!url) return { configured:false, reachable:false, url:null };
+  try {
+    const r = await fetchImpl(url + '/health', { signal: AbortSignal.timeout(4000) });
+    const d = await r.json().catch(() => ({}));
+    return { configured:true, reachable:!!r.ok && d.ok !== false, url, tokenConfigured:!!process.env.BROWSER_WORKER_TOKEN };
+  } catch { return { configured:true, reachable:false, url, tokenConfigured:!!process.env.BROWSER_WORKER_TOKEN }; }
+}
 function plan(task) {
   const t = String(task || '').toLowerCase();
   const site = (SITES.find(([k]) => t.includes(k)) || [null, 'Web'])[1];
@@ -18,7 +37,8 @@ function plan(task) {
       'Show the draft to the user', needsApproval ? 'Wait for user approval' : 'No external submit — safe to run',
       'Only then submit and save proof (link/screenshot)'],
     needsApproval,
-    execution: process.env.BROWSER_WORKER_URL ? 'browser_worker_configured' : 'blocked_until_browser_worker_and_approval',
+    execution: workerConfigured() ? 'browser_worker_configured' : 'blocked_until_browser_worker_and_approval',
+    workerUrl: workerUrl() || null, url: SITE_URLS[site] || SITE_URLS.Web,
   };
 }
 function createJob(userId, task) {
@@ -52,24 +72,29 @@ async function runJob(jobId, fetchImpl = fetch) {
   if (job.status !== 'queued') return job;
   store.updateJob(jobId, { status: 'running' });
   store.addProof(jobId, 'running', `Worker started for ${job.plan.site}.`);
-  const workerUrl = process.env.BROWSER_WORKER_URL;
-  if (!workerUrl) {
+  const url = workerUrl();
+  if (!url) {
     const blocked = store.updateJob(jobId, { status: 'blocked_external_worker',
-      error: 'No logged-in browser worker configured (BROWSER_WORKER_URL). Draft/plan is ready; nothing was submitted.' });
+      error: 'Browser worker disabled (BROWSER_WORKER_URL=off). Draft/plan is ready; nothing was submitted.' });
     store.addProof(jobId, 'blocked_external_worker', blocked.error);
     return blocked;
   }
   try {
-    const r = await fetchImpl(workerUrl.replace(/\/$/, '') + '/jobs', {
+    const r = await fetchImpl(url + '/jobs', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json',
         ...(process.env.BROWSER_WORKER_TOKEN ? { Authorization: `Bearer ${process.env.BROWSER_WORKER_TOKEN}` } : {}) },
-      body: JSON.stringify({ jobId: job.id, task: job.task, plan: job.plan }),
+      body: JSON.stringify({ jobId: job.id, task: job.task, plan: job.plan, approved: true,
+        url: job.plan.url || SITE_URLS[job.plan.site] || SITE_URLS.Web, draft: job.task }),
     });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error('browser worker ' + r.status);
-    const done = store.updateJob(jobId, { status: data.status || 'done', result: data.result || data, error: null });
-    store.addProof(jobId, 'proof', data.proof || 'Browser worker reported completion.', { proofUrl: data.proofUrl || null });
+    if (!r.ok) throw new Error('browser worker ' + r.status + (data.error ? ': ' + data.error : ''));
+    const { proofPngBase64, ...safe } = data;
+    const status = data.status === 'blocked' ? 'blocked_external_worker' : (data.status || 'done');
+    const done = store.updateJob(jobId, { status, result: data.result || safe,
+      error: status === 'blocked_external_worker' ? ('Browser worker blocked: ' + (data.reason || 'not ready') + '. Nothing was submitted.') : null });
+    store.addProof(jobId, status === 'blocked_external_worker' ? 'blocked_external_worker' : 'proof',
+      data.proof || done.error || 'Browser worker reported completion.', { proofUrl: data.proofUrl || data.url || null });
     return done;
   } catch (e) {
     const failed = store.updateJob(jobId, { status: 'failed', error: String(e.message || e) });
@@ -77,4 +102,4 @@ async function runJob(jobId, fetchImpl = fetch) {
     return failed;
   }
 }
-module.exports = { plan, createJob, decideJob, runJob };
+module.exports = { plan, createJob, decideJob, runJob, workerUrl, workerConfigured, workerHealth, DEFAULT_WORKER_URL };

@@ -107,12 +107,13 @@ const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') return json(res, 204, {});
   if (u.pathname === '/health' || u.pathname === '/api/health') {
+    const worker = await agent.workerHealth();
     return json(res, 200, {
       ok: true,
       app: 'zevu-backend',
       aiConfigured: !!(geminiApiKey() || process.env.CLAUDE_API_KEY || openaiApiKey()), models: modelStatus(),
       provider: geminiApiKey() ? 'gemini' : process.env.CLAUDE_API_KEY ? 'claude' : openaiApiKey() ? 'chatgpt' : null,
-      time: new Date().toISOString(), connectors: connectors.list().map(c => ({ id: c.id, status: c.status })), paymentsConfigured: payments.configured(), browserWorkerConfigured: !!process.env.BROWSER_WORKER_URL, databaseConfigured: db.configured(), codeComplete: true,
+      time: new Date().toISOString(), connectors: connectors.list().map(c => ({ id: c.id, status: c.status })), paymentsConfigured: payments.configured(), browserWorkerConfigured: worker.configured && worker.reachable, browserWorker: worker, databaseConfigured: db.configured(), codeComplete: true,
     });
   }
   if ((u.pathname === '/chat' || u.pathname === '/api/chat') && req.method === 'POST') {
