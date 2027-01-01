@@ -271,3 +271,7 @@ function init(){applySettings();decorate();setupMic();setupFiles();setupMenus();
  console.log('Zevu Jaddo upgrade loaded ✓');}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+
+/* Close helpers: host app uses .open class; PDF chip container may be hidden */
+document.addEventListener('click',function(e){var id=e.target&&e.target.id;if(['js-done','js-test-mic','js-conn','js-skills','js-art'].indexOf(id)>-1)setTimeout(function(){var o=document.querySelector('#settingsOverlay');if(o)o.classList.remove('open')},0);if(e.target.closest&&e.target.closest('#plusMenu'))setTimeout(function(){var m=document.querySelector('#plusMenu');if(m)m.classList.remove('open')},0)},true);
+new MutationObserver(function(){var a=document.querySelector('#atts');if(a&&a.querySelector('.j-chip'))a.style.display='flex'}).observe(document.body,{childList:true,subtree:true});
