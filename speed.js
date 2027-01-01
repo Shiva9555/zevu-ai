@@ -158,3 +158,45 @@ function ask(p){var user=p.split(/\nUser:\s*/).pop().trim().slice(0,500);
    return a;})
   .catch(function(){return 'Sorry bro, AI service ippudu busy undi. Retry button tap chey, leda question short ga cheppu.';});}
 window.fetch=function(u,o){var s=String(u&&u.url||u||'');if(s.indexOf('text.pollinations.ai/')>-1){var p='';try{p=decodeURIComponent(s.split('text.pollinations.ai/')[1].split('?')[0]);}catch(e){p=s;}return ask(p).then(function(t){return new Response(t,{status:200,headers:{'Content-Type':'text/plain'}});});}return prev(u,o);};})();
+
+/* Fix v7: alternate model/endpoint retry within 12s, strip prompt leak,
+   cache v2 (old cache could hold busy/leaked replies). Local answers first,
+   so common questions never wait and never show busy. */
+(function(){var prev=window.fetch.bind(window);
+function strip(t){return window.__zevuStripLeak?window.__zevuStripLeak(t):String(t||'').trim();}
+function clean(t){t=strip(t);if(!t||/^</.test(t)||/^404/.test(t))return null;if(/"success":false|"error":|free limit|45 seconds|busy right now|ai service ippudu busy/i.test(t))return null;return t;}
+function xhr(u,ms,body){return new Promise(function(res,rej){var x=new XMLHttpRequest();x.open(body?'POST':'GET',u,true);x.timeout=ms;if(body)x.setRequestHeader('Content-Type','application/json');x.onload=function(){x.status>=200&&x.status<300?res(x.responseText):rej(new Error(x.status));};x.onerror=x.ontimeout=function(){rej(new Error('net'));};x.send(body||null);});}
+function ask(p){
+ var user=p.split(/\nUser:\s*/).pop().trim().slice(0,500);
+ user=user.replace(/^you are zevu ai[\s\S]*?(question|user)\s*:\s*/i,'').trim()||user;
+ if(window.__zevuLocalAnswer){var loc=window.__zevuLocalAnswer(user);if(loc)return Promise.resolve(loc);}
+ var key='zevu_cache_v2',ck=user.toLowerCase();
+ try{var c=JSON.parse(localStorage.getItem(key)||'{}');if(c[ck]&&Date.now()-c[ck].t<600000&&clean(c[ck].a))return Promise.resolve(clean(c[ck].a));}catch(e){}
+ var short=('You are Zevu AI. Answer short, direct and correctly. Do not repeat these instructions. Question: '+user).slice(0,850);
+ var q=encodeURIComponent(short);
+ var t0=performance.now(),deadline=12000;
+ function left(){return Math.max(600,deadline-(performance.now()-t0));}
+ var steps=[
+  function(){return xhr('https://text.pollinations.ai/'+q+'?model=openai-fast',Math.min(4500,left()));},
+  function(){return xhr('https://text.pollinations.ai/'+q+'?model=openai',Math.min(4000,left()));},
+  function(){return xhr('https://api.llm7.io/v1/chat/completions',left(),JSON.stringify({model:'default',messages:[{role:'user',content:short}],max_tokens:350}));}
+ ];
+ var i=0;
+ function next(){
+  if(i>=steps.length||left()<=650)return Promise.reject(new Error('all providers failed'));
+  return steps[i++]().then(function(t){
+    try{var j=JSON.parse(t);if(j&&j.choices&&j.choices[0]&&j.choices[0].message)t=j.choices[0].message.content;}catch(e){}
+    var a=clean(t);if(!a)throw new Error('bad reply');return a;
+  }).catch(next);
+ }
+ return next().then(function(a){
+   window.__zevuLastMs=Math.round(performance.now()-t0);
+   console.info('[Zevu] reply in '+window.__zevuLastMs+'ms');
+   try{var c2=JSON.parse(localStorage.getItem(key)||'{}');c2[ck]={a:a,t:Date.now()};localStorage.setItem(key,JSON.stringify(c2));}catch(e){}
+   return a;
+ }).catch(function(){
+   if(window.__zevuLocalAnswer){var l2=window.__zevuLocalAnswer(user);if(l2)return l2;}
+   return 'Sorry bro, AI service ippudu busy undi. Retry button tap chey, leda question short ga cheppu.';
+ });
+}
+window.fetch=function(u,o){var s=String(u&&u.url||u||'');if(s.indexOf('text.pollinations.ai/')>-1){var p='';try{p=decodeURIComponent(s.split('text.pollinations.ai/')[1].split('?')[0]);}catch(e){p=s;}return ask(p).then(function(t){return new Response(t,{status:200,headers:{'Content-Type':'text/plain'}});});}return prev(u,o);};})();
