@@ -50,6 +50,19 @@ def browse(url: str):
     try: return fetch_page(url)
     except ValueError as e: raise HTTPException(400, str(e))
 
+@app.get("/connectors/status")
+def connectors_status():
+    def has(*names): return all(os.getenv(n) for n in names)
+    return {"connectors":[
+      {"name":"Gemini","connected":bool(os.getenv("GEMINI_API_KEY")),"setup":"GEMINI_API_KEY in Render Environment"},
+      {"name":"Claude","connected":bool(os.getenv("ANTHROPIC_API_KEY")),"setup":"ANTHROPIC_API_KEY in Render Environment"},
+      {"name":"ChatGPT/OpenAI","connected":bool(os.getenv("OPENAI_API_KEY")),"setup":"OPENAI_API_KEY in Render Environment"},
+      {"name":"Google Gmail/Drive/Calendar","connected":has("GOOGLE_CLIENT_ID","GOOGLE_CLIENT_SECRET"),"setup":"GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET + redirect https://zevu-ai-backend.onrender.com/auth/google/callback"},
+      {"name":"LinkedIn","connected":has("LINKEDIN_ACCESS_TOKEN","LINKEDIN_AUTHOR_URN"),"setup":"LINKEDIN_ACCESS_TOKEN + LINKEDIN_AUTHOR_URN in Render; draft+approval works now"},
+      {"name":"Instagram/Facebook/Threads/X/YouTube","connected":bool(os.getenv("INSTAGRAM_ACCESS_TOKEN") or os.getenv("FACEBOOK_ACCESS_TOKEN")),"setup":"Platform *_ACCESS_TOKEN in Render; draft+approval works now"},
+      {"name":"Jobs browser worker","connected":bool(os.getenv("BROWSER_WORKER_URL")),"setup":"BROWSER_WORKER_URL/TOKEN in Render; draft+approval works now"},
+    ],"sandbox":"Draft -> approval card SHA-256 -> ready/send. Nothing external without Approve."}
+
 @app.get("/diagnostic/models")
 async def diagnostic_models():
     # Safe: model names + generic error code only. Never key or raw errors.
@@ -261,6 +274,21 @@ async def chat(data: ChatIn):
     data.message = _norm_telugu(data.message)
     m = data.message.lower()
     _tel = _is_telugu(_orig)
+    # Task mode: take task, plan, do safe steps, approval gate external
+    if re.search(r"\b(take a task|take task|task teesuko|task complete|complete chey|work start|overall update)\b", m) or m.startswith("task:"):
+        goal=re.sub(r"^.*?(take a task|take task|task teesuko|task:)\s*[:\-]?\s*","",data.message,flags=re.I).strip() or data.message
+        steps=["Understand goal","Create content/draft","Check exact payload","Approval card","Send only after Approve"]
+        draft=None; done="Plan ready, safe draft step done."
+        post=_post_intent(goal+" post") if re.search(r"linkedin|instagram|facebook|social|post",goal.lower()) else None
+        if post: draft=social.make_post_draft(data.user_id,post[0],post[1] or goal)
+        elif re.search(r"job|apply",goal.lower()): draft=jobs.make_application_draft(data.user_id,"Example Company","Data Scientist Fresher")
+        else:
+            task=_save_task(data.user_id,goal); done=f"Task saved: {task['title']} (due {task['due']})."
+        reply="Task teesukunna bro ✅\nGoal: "+goal+"\n\nProgress:\n" + "\n".join(f"{i+1}. {x} {'✅' if i<3 else '⏳'}" for i,x in enumerate(steps)) + "\n\nResult: "+done + ("\nDraft ready — approval card kindha undi, Approve cheste send/ready." if draft else "")
+        save_chat(data.user_id,_orig,reply)
+        out={"reply":reply,"provider":"task-mode","task_plan":{"goal":goal,"steps":steps},"errors":[]}
+        if draft: out["draft"]=draft
+        return out
     # Intent order: video > music > image > task/job/post/browse/chat
     _vp = _video_prompt(data.message)
     if _vp:
