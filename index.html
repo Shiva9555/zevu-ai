@@ -70,7 +70,7 @@
 <button class="closebtn" id="closeSettings">Done</button></div></div>
 <script>window.addEventListener('error',function(e){document.title='Zevu AI';var h=document.querySelector('.hint');if(h)h.textContent='Error: '+e.message+' line '+e.lineno+':'+e.colno});</script><script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-let chats=[];try{chats=JSON.parse(localStorage.getItem('zevu_chats_v2')||'[]');if(!Array.isArray(chats))chats=[]}catch(e){chats=[]}let current=null,atts=[],enterSend=true;]'),current=null,atts=[],enterSend=true;
+let chats=[];try{chats=JSON.parse(localStorage.getItem('zevu_chats_v2')||'[]');if(!Array.isArray(chats))chats=[]}catch(e){chats=[]}let current=null,atts=[],enterSend=true;
 const projects=[['🚀','Zevu AI','The app itself — UI, features and roadmap.'],['🎓','Studies','Notes, summaries and exam prep.'],['💼','Work','Emails, plans and documents.'],['＋','New project','Start a fresh project space.']];
 const artifacts=[['✦','Landing page','HTML artifact from Code'],['📄','Study notes','Document artifact'],['&lt;/&gt;','To-do app','JavaScript artifact'],['🎨','Poster idea','Creative artifact']];
 function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
