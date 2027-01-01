@@ -120,7 +120,7 @@
 
   /* ---- Strip injected context prefixes from anything displayed ---- */
   function cleanDisplayed() {
-    document.querySelectorAll('button,.msg,.bubble,.chat-item,.recent,span,div').forEach(function (el) {
+    document.querySelectorAll('#hist button,.msg,.bubble').forEach(function (el) {
       if (el.children.length && el.tagName !== 'BUTTON') return;
       var t = el.textContent || '';
       var c = t.replace(/^(\s*[^\w\s]*\s*)\[[^\]]*\]\s*/, '$1').replace(/\[.*$/, '').trim(); if (c.length < 3) c = 'Chat';
