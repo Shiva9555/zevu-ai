@@ -288,3 +288,42 @@ window.ZevuAgent={agentAction,fixSQL,fixJava,connectors:EXTRA.map(x=>x[2])};
   }
   new MutationObserver(add).observe(document.body,{childList:true,subtree:true}); add();
 })();
+
+/* Code-fix patch: speed.js intercepts #send first, so use our own Send button.
+   'Fix SQL: ...' / 'Fix Java: ...' are fixed locally; anything else uses the normal send. */
+(function(){
+  var orig=document.querySelector('#send'); if(!orig||document.querySelector('#agentSend'))return;
+  var btn=orig.cloneNode(true); btn.id='agentSend'; btn.disabled=false;
+  orig.style.display='none'; orig.after(btn);
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  btn.addEventListener('click',function(){
+    var input=document.querySelector('#input'); var text=input?input.value.trim():'';
+    var m=text.match(/^fix\s+(sql|java)\s*[:\-]?\s*([\s\S]+)$/i);
+    if(!m||!window.ZevuAgent){ orig.click(); return; }
+    var kind=m[1].toLowerCase();
+    var fixed=kind==='sql'?window.ZevuAgent.fixSQL(m[2].trim()):window.ZevuAgent.fixJava(m[2].trim());
+    input.value=''; input.dispatchEvent(new Event('input',{bubbles:true}));
+    var home=document.querySelector('#home'); if(home)home.style.display='none';
+    var msgs=document.querySelector('#msgs'); if(!msgs)return; msgs.style.display='flex';
+    var me=document.createElement('div'); me.className='row me';
+    me.innerHTML='<div class="bubble">'+esc(text)+'</div>'; msgs.appendChild(me);
+    var row=document.createElement('div'); row.className='row';
+    row.innerHTML='<div class="ava">Z</div><div class="ans"><p>Here is your corrected '+(kind==='sql'?'SQL':'Java')+':</p><pre>'+esc(fixed.code)+'</pre><p><b>What was wrong</b></p><ul>'+(fixed.notes.length?fixed.notes.map(function(n){return '<li>'+esc(n)+'</li>'}).join(''):'<li>No common syntax error found — paste the exact error message for a deeper fix.</li>')+'</ul></div>';
+    msgs.appendChild(row); row.scrollIntoView({behavior:'smooth',block:'end'});
+  });
+  /* Voice auto-send clicks #send; route it through the same logic. */
+  var input2=document.querySelector('#input');
+  if(input2)input2.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&!e.shiftKey&&/^fix\s+(sql|java)\b/i.test(input2.value.trim())){
+      e.preventDefault(); e.stopImmediatePropagation(); btn.click();
+    }
+  },true);
+})();
+
+/* Java: add semicolon after println(...) before a closing brace. */
+(function(){ if(!window.ZevuAgent||window.ZevuAgent._javaWrapped)return; window.ZevuAgent._javaWrapped=true;
+  var orig=window.ZevuAgent.fixJava;
+  window.ZevuAgent.fixJava=function(code){ var r=orig(code);
+    if(/println\([^)]*\)\s*}/.test(r.code)){ r.code=r.code.replace(/(println\([^)]*\))\s*}/g,'$1; }'); r.notes.push('Added the missing semicolon after println(...).'); }
+    return r; };
+})();
