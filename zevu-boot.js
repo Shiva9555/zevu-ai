@@ -1,4 +1,4 @@
-// Zevu AI single entry module (v28): connector status sync.
+// Zevu AI single entry module (v29): connector status sync.
 // Loaded once from index.html; guard prevents duplicate listeners.
 export function syncConnectorStatus() {
   let connected = false;
