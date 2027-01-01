@@ -25,8 +25,15 @@ def fetch_page(url: str, timeout: int = 10) -> dict:
     except Exception as e:
         return {"url": url, "ok": False, "note": f"could not fetch page: {e}"}
     title = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
-    text = re.sub(r"<[^>]+>", " ", html)
-    text = re.sub(r"\s+", " ", text).strip()[:2000]
+    meta = re.search(r'<meta[^>]+(?:name|property)=["\'](?:description|og:description)["\'][^>]+content=["\']([^"\']+)', html, re.I) or re.search(r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:name|property)=["\'](?:description|og:description)["\']', html, re.I)
+    body = re.sub(r"<(script|style|noscript|svg|head)[\s\S]*?</\1>", " ", html, flags=re.I)
+    text = re.sub(r"<[^>]+>", " ", body)
+    import html as _h
+    text = re.sub(r"\s+", " ", _h.unescape(text)).strip()[:2000]
+    if meta and len(meta.group(1).strip()) > 20:
+        text = _h.unescape(meta.group(1).strip()) + (" " + text if text else "")
+    # Drop code-looking junk (JS globals etc.) so summary stays readable.
+    text = " ".join(w for w in text.split() if not re.search(r"[{}();=]|\\u[0-9a-f]{4}", w) and len(w) < 40)[:2000]
     return {"url": url, "ok": True, "title": (title.group(1).strip() if title else ""),
             "summary": text[:500], "text_preview": text}
 
