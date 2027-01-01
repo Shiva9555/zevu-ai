@@ -70,7 +70,12 @@ class MockProvider(Provider):
 class GeminiProvider(Provider):
     name = "gemini"
     # Current models first; env GEMINI_MODEL overrides the first choice.
-    models = ("gemini-2.5-flash", "gemini-2.0-flash")
+    models = (
+        "gemini-2.5-flash",
+        "gemini-2.0-flash",
+        "gemini-flash-latest",
+        "gemini-2.5-flash-lite",
+    )
     # OpenAI-compatible endpoint. New AQ.-style Gemini keys can 404 on the
     # native generateContent endpoint with x-goog-api-key; Bearer auth on
     # this endpoint works for both AQ. and older keys.
@@ -214,6 +219,55 @@ class MusePlaceholder(Provider):
 
     async def complete(self, message, memory=""):
         raise ProviderError("not_configured")
+
+
+async def gemini_models_diagnostic() -> dict:
+    """List Gemini models this server key can access. Names only, never key.
+
+    Tries native models list (x-goog-api-key header), then OpenAI-compatible
+    models list (Bearer). Returns generic error code on failure; raw provider
+    bodies/URLs are never returned.
+    """
+    key = os.getenv("GEMINI_API_KEY")
+    if not key:
+        return {"provider": "gemini", "ok": False, "models": [], "error": "no_key"}
+    if httpx is None:
+        return {"provider": "gemini", "ok": False, "models": [], "error": "provider_unavailable"}
+    last_code = "provider_error"
+    attempts = (
+        ("https://generativelanguage.googleapis.com/v1beta/models",
+         {"x-goog-api-key": key}),
+        (GeminiProvider.base_url + "models",
+         {"Authorization": f"Bearer {key}"}),
+    )
+    async with httpx.AsyncClient(timeout=30) as c:
+        for url, headers in attempts:
+            try:
+                r = await c.get(url, headers=headers)
+                if r.status_code >= 400:
+                    last_code = _code_for_status(r.status_code)
+                    continue
+                data = r.json()
+                names = []
+                for m in data.get("models", []) or []:
+                    methods = m.get("supportedGenerationMethods") or []
+                    if methods and "generateContent" not in methods:
+                        continue
+                    name = str(m.get("name", "")).removeprefix("models/")
+                    if name:
+                        names.append(name)
+                for m in data.get("data", []) or []:
+                    name = str(m.get("id", "")).removeprefix("models/")
+                    if name:
+                        names.append(name)
+                names = sorted(set(names))
+                if names:
+                    return {"provider": "gemini", "ok": True, "models": names}
+                last_code = "empty_reply"
+            except Exception as e:
+                last_code = _safe_code(e)
+                continue
+    return {"provider": "gemini", "ok": False, "models": [], "error": last_code}
 
 
 def default_providers():

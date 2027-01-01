@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from database import init_db, save_chat, get_memory
-from router import route_chat
+from router import route_chat, gemini_models_diagnostic
 from guardrail import store
 from auth import router as auth_router
 from music import router as music_router
@@ -29,6 +29,11 @@ class JobIn(BaseModel):
 
 @app.get("/health")
 def health(): return {"ok": True, "service": "zevu-ai"}
+
+@app.get("/diagnostic/models")
+async def diagnostic_models():
+    # Safe: model names + generic error code only. Never key or raw errors.
+    return await gemini_models_diagnostic()
 
 @app.post("/chat")
 async def chat(data: ChatIn):
