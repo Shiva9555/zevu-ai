@@ -1,0 +1,39 @@
+"""Zevu Phase 2 — Browser tool (safe wrapper).
+
+Reads a public page's title/text. Filling forms or submitting anything
+is an outside action: it must go through guardrail.py draft + approval
+card first. This module never submits forms by itself.
+Mock mode: returns a clear note when the page cannot be fetched.
+"""
+import re, urllib.request
+
+def fetch_page(url: str, timeout: int = 10) -> dict:
+    if not url.startswith(("http://", "https://")):
+        raise ValueError("only http/https URLs")
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "ZevuAI/1.0"})
+        html = urllib.request.urlopen(req, timeout=timeout).read().decode("utf-8", "ignore")
+    except Exception as e:
+        return {"url": url, "ok": False, "note": f"could not fetch page: {e}"}
+    title = re.search(r"<title[^>]*>(.*?)</title>", html, re.I | re.S)
+    text = re.sub(r"<[^>]+>", " ", html)
+    text = re.sub(r"\s+", " ", text).strip()[:2000]
+    return {"url": url, "ok": True,
+            "title": (title.group(1).strip() if title else ""), "text_preview": text}
+
+def make_form_draft(user_id: str, url: str, fields: dict) -> dict:
+    """Form filling = draft first. Returns approval-card draft, sends nothing."""
+    from guardrail import store
+    return store.create("browser_form_submit",
+                        {"user_id": user_id, "url": url, "fields": fields})
+
+try:
+    from fastapi import APIRouter
+    from pydantic import BaseModel
+    router = APIRouter(prefix="/browser", tags=["browser"])
+    class FetchIn(BaseModel):
+        url: str
+    @router.post("/fetch")
+    def fetch(d: FetchIn): return fetch_page(d.url)
+except Exception:
+    router = None
