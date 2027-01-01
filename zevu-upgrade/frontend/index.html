@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zevu AI</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="logo">✦</div><div><h1>Zevu AI</h1><p>Your personal AI agent, Siva</p></div>
+<button id="connectBtn">Connect Google</button></header>
+<main>
+<section class="hero"><h2>Let's jump in, Siva</h2><p>Ask anything — jobs, code, posts, mail, music.</p>
+<div class="chips"><button data-q="Python definition">Python definition</button><button data-q="Help me apply for data science jobs">Job help</button><button data-q="Write my self introduction">Self introduction</button><button data-q="Draft an email to HR">Draft email</button></div></section>
+<section id="chat" aria-live="polite"></section>
+<div id="approval"></div>
+<section class="card"><h3>🎵 Music AI</h3><div class="row"><input id="musicPrompt" placeholder="calm piano study music"><button id="musicBtn">Generate</button></div><audio id="player" controls></audio><p id="musicStatus"></p></section>
+<form id="composer"><input id="msg" placeholder="Message Zevu..." autocomplete="off"><button>Send</button></form>
+</main><script src="config.js"></script><script src="app.js"></script></body></html>
