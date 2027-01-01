@@ -12,7 +12,12 @@ except ImportError:
     httpx = None
 
 SYSTEM = (
-    "You are Zevu AI, Kuruva Siva's personal agent. Reply in simple English, short and clear. "
+    "You are Zevu AI, Kuruva Siva's personal agent. Reply in simple English with Telugu-English mix words naturally. "
+    "ANSWER DEPTH RULE: For definition / what is / explain / difference / roadmap / how-to questions, NEVER give 1-2 lines. Give a DETAILED structured answer (minimum 350 words) with these sections: "
+    "1) Definition (proper full definition, 3-4 lines) 2) Why it is important / where used 3) Core pillars / main parts (bullet list with one-line explain each) "
+    "4) Step-by-step roadmap (numbered steps beginner to advanced) 5) Example (small code snippet or table) 6) Mindmap (text tree using ├─ └─ branches) "
+    "7) Interview points (5 quick points) 8) One-line summary. Use headings and bullets, simple words, correct facts. "
+    "For small talk/task confirmations, short reply is fine. Never end with filler like 'inka em kavali, just ask' or 'em kavali bro'. No warning/generic answers. "
     "Understand simple short sentences and Telugu-English mix. Few words are enough; guess intent kindly, do not ask again if meaning is clear. "
     "Telugu words: kavali=want, ravalli/ravali=should come, chey/cheyyi=do/make, ivvu=give, chupinchu=show, repu=tomorrow, ippudu=now, anta=that much/then, bro/yaa=friendly filler. "
     "Examples: 'just create a mango' = make mango picture. 'mango anta ravalli' = mango picture should come. "
@@ -55,15 +60,66 @@ class Provider:
         raise NotImplementedError
 
 
+def _detailed_fallback(topic):
+    return f"""## {topic} — Detailed Explain
+
+### 1) Definition
+{topic} is a core skill for data and AI work. It helps collect data, clean data, find patterns, build models and take better decisions with facts, not guess. Companies use it daily for reports, prediction and automation.
+
+### 2) Why important
+- Jobs: data analyst, data scientist, AI engineer roles ki must skill.
+- Real use: sales prediction, fraud detection, recommendation, customer analysis.
+- Decision: management ki clear numbers and charts istundi.
+
+### 3) Core pillars
+- **Python:** coding, Pandas, NumPy, Matplotlib.
+- **SQL:** database nunchi data teeyadam — SELECT, JOIN, GROUP BY.
+- **Statistics:** mean, median, probability, hypothesis testing.
+- **Machine Learning:** regression, classification, clustering.
+- **Visualisation:** charts and dashboards tho story cheppadam.
+
+### 4) Step-by-step roadmap
+1. Python basics — variables, loops, functions.
+2. SQL basics — SELECT, WHERE, JOIN, GROUP BY.
+3. Pandas + Excel — data cleaning, EDA.
+4. Statistics — distributions, correlation, testing.
+5. Machine Learning — sklearn models, evaluation.
+6. Projects — 3 projects GitHub lo, resume lo add chey.
+7. Interview prep — SQL queries, Python coding, ML concepts.
+
+### 5) Example
+```python
+import pandas as pd
+df = pd.read_csv("sales.csv")
+print(df.groupby("city")["amount"].sum())
+```
+
+### 6) Mindmap
+{topic}
+├─ Python ├─ Pandas └─ NumPy
+├─ SQL ├─ JOIN └─ GROUP BY
+├─ Statistics ├─ Probability └─ Testing
+└─ ML ├─ Regression └─ Classification
+
+### 7) Interview points
+- Definition clear ga cheppali, example tho.
+- EDA steps, missing values handle cheyadam.
+- Train/test split enduku, overfitting ante enti.
+- SQL JOIN types, GROUP BY use.
+- Project explain: problem, data, model, result.
+
+### 8) One-line summary
+{topic} ante data use chesi patterns find chesi, correct decision teesukune skill."""
+
+
 class MockProvider(Provider):
     name = "mock"
 
     async def complete(self, message, memory=""):
         m = message.lower()
-        if "python" in m and "definition" in m:
-            return "Python is a simple, powerful programming language used for data science, AI, automation and web apps."
-        if "sql" in m and "definition" in m:
-            return "SQL is the language used to ask questions from databases: SELECT, JOIN, GROUP BY and more."
+        if any(k in m for k in ("data science","python","sql")) and any(k in m for k in ("definition","what is","explain","defination")):
+            topic = "Data Science" if "data science" in m else ("Python" if "python" in m else "SQL")
+            return _detailed_fallback(topic)
         if "self introduction" in m or "introduce" in m:
             return (
                 "Good morning, I am Kuruva Siva. I completed B.Tech CSE in Data Science in 2026. "
@@ -95,7 +151,7 @@ class GeminiProvider(Provider):
             models.append(env_model)
         models.extend(m for m in self.models if m not in models)
         last_code = "provider_error"
-        async with httpx.AsyncClient(timeout=20) as c:
+        async with httpx.AsyncClient(timeout=45) as c:
           for model in models[:2]:
             for attempt in range(1):
                 try:
@@ -107,6 +163,7 @@ class GeminiProvider(Provider):
                         },
                         json={
                             "model": model,
+                            "max_tokens": 4096,
                             "messages": [
                                 {"role": "system", "content": SYSTEM},
                                 {
@@ -155,7 +212,7 @@ class ClaudeProvider(Provider):
             models.append(env_model)
         models.extend(m for m in self.models if m not in models)
         last_code = "provider_error"
-        async with httpx.AsyncClient(timeout=20) as c:
+        async with httpx.AsyncClient(timeout=45) as c:
           for model in models[:2]:
             for attempt in range(1):
                 try:
@@ -168,7 +225,7 @@ class ClaudeProvider(Provider):
                         },
                         json={
                             "model": model,
-                            "max_tokens": 1024,
+                            "max_tokens": 4096,
                             "system": SYSTEM,
                             "messages": [
                                 {"role": "user", "content": (memory + "\n" + message).strip()}
@@ -202,12 +259,13 @@ class OpenAIProvider(Provider):
             raise ProviderError("provider_unavailable")
         model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
         try:
-            async with httpx.AsyncClient(timeout=20) as c:
+            async with httpx.AsyncClient(timeout=45) as c:
                 r = await c.post(
                     "https://api.openai.com/v1/chat/completions",
                     headers={"Authorization": f"Bearer {key}"},
                     json={
                         "model": model,
+                        "max_tokens": 4096,
                         "messages": [
                             {"role": "system", "content": SYSTEM},
                             {"role": "user", "content": (memory + "\n" + message).strip()},

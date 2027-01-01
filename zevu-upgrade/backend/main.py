@@ -470,10 +470,10 @@ async def chat(data: ChatIn):
     _hist = "\n".join(f"{h.get('role','user')}: {str(h.get('text',''))[:500]}" for h in (data.history or [])[-6:] if isinstance(h, dict))
     _ctx = ("Previous chat:\n"+_hist+"\n") if _hist else ""
     if m.strip().strip(".!?") in ("explain","explain me","explain bro","cheppu","vivaram cheppu"):
-        _msg = "Explain the previous topic/attachment in simple English, short. If no previous topic, ask what to explain in one line."
+        _msg = "Explain the previous topic/attachment in detail: definition, why, core pillars, step roadmap, example, mindmap, interview points, summary. Minimum 350 words. If no previous topic, ask what to explain in one line."
     else:
         _msg = data.message
-    if _tel: _msg = _msg + " (Reply simple Telugu-English mix, short, direct. No warning.)"
+    if _tel: _msg = _msg + " (Reply simple Telugu-English mix, detailed structured answer for definition/what/explain questions, direct. No warning, no filler ending.)"
     result = await route_chat(_msg, (_ctx + get_memory(data.user_id)).strip())
     save_chat(data.user_id, data.message, result["reply"])
     return result
