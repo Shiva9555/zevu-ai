@@ -149,14 +149,14 @@ $('#clearRecents').onclick=()=>{chats=[];current=null;save();newChat()};
 const MODELS=[['Zevu Spark','⚡ Free · fastest everyday chat'],['Zevu Pro','✦ Plus ₹199 · smarter, priority replies'],['Gemini','✓ Live · Google AI via backend'],['Claude','Connect CLAUDE_API_KEY in Render'],['ChatGPT','Connect OPENAI_API_KEY in Render']];let curModel='Zevu Spark';try{curModel=localStorage.getItem('zevu_model')||'Zevu Spark'}catch(e){}if(!MODELS.some(m=>m[0]===curModel))curModel='Zevu Spark';try{localStorage.setItem('zevu_model',curModel)}catch(e){}setTimeout(()=>renderModels(),1200);setTimeout(()=>renderModels(),3000);function renderModels(){$('#modelLabel').textContent=curModel;$('#modelLabel2').textContent=curModel;$('#modelMenu').innerHTML='<div class="hd">✦ Zevu models</div>'+MODELS.map(m=>'<button data-model="'+m[0]+'">'+(m[0]===curModel?'✓ ':'✦ ')+m[0]+'<small>'+m[1]+'</small></button>').join('');$$('[data-model]').forEach(b=>b.onclick=()=>{curModel=b.dataset.model;try{localStorage.setItem('zevu_model',curModel);localStorage.setItem('zevu_route','openai-fast')}catch(e){}$('#modelMenu').classList.remove('open');renderModels()})}function toggleModels(e){e.stopPropagation();$('#modelMenu').classList.toggle('open')}$('#modelBtn').onclick=toggleModels;$('#modelBtn2').onclick=toggleModels;document.addEventListener('click',e=>{if(!e.target.closest('#modelMenu'))$('#modelMenu').classList.remove('open')});renderModels();renderHist();autoGrow();
 </script></body></html>
 
-<script src="jaddo.js?v=3"></script><script src="speed.js?v=9"></script>
+<script src="jaddo.js?v=3"></script><script src="speed.js?v=10"></script>
 
 
-<script src="agent.js?v=14"></script>
+<script src="agent.js?v=15"></script>
 
 <script src="orbit.js?v=3"></script><script src="fix.js?v=3"></script>
 
 <script src="design.js?v=4"></script>
-<script src="answers.js?v=9"></script>
+<script src="answers.js?v=10"></script>
 <script src="zevu-steps.js?v=3"></script>
-<script src="settings-auth.js?v=4"></script><script src="step345.js?v=1"></script><script src="zevu-v2.js?v=5"></script><script src="jaddo-voice.js?v=2"></script><script src="zevu-task.js?v=1"></script>
+<script src="settings-auth.js?v=4"></script><script src="step345.js?v=1"></script><script src="zevu-v2.js?v=5"></script><script src="jaddo-voice.js?v=2"></script><script src="zevu-task.js?v=2"></script>

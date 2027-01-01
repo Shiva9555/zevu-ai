@@ -21,6 +21,21 @@
     // Strict: questions always chat, never become a task card.
     if (/^(explain|what|how|why|when|where|who|which|describe|define|tell me|meaning|difference)\b/.test(q)) return null;
 
+    // Backup direct routes (screenshot "opean broswer" fell to chat):
+    // typo-normalised browser panel + PDF create/download.
+    var nq = q.replace(/\b(opean|opan|opne|oppan|openn)\b/g, 'open')
+      .replace(/\b(broswer|broser|bowser|brower|browsery|browsry|brosery|browserr|browzer)\b/g, 'browser')
+      .replace(/^(hey\s+)?(sri|sree|shri|jaddo|zevu)[,\s]+/, '')
+      .replace(/^((yesterday|today|now|please|bro|yaa|directly)[,\s]+)+/, '').trim();
+    if (/^((open|show|launch|start)\s+(the\s+)?browser(\s+panel)?|browser\s+(open|panel)|browser)(\s+(chey|cheyyi|bro|yaa|please))?$/.test(nq))
+      return { kind: 'browser' };
+    if (/\bpdf\b/.test(nq) && /\b(create|make|generate|download|give|send|chey|cheyyi|kavali|book|file|resume|notes?)\b/.test(nq)) {
+      var topic = (text.match(/\b(?:about|on|for|of)\s+(.+)$/i) || [])[1] || '';
+      if (!topic) { var pm = nq.match(/^(.+?)\s+(?:book\s+)?pdf\b/); if (pm && !/^(create|make|generate|download|give|send|please|the|a)$/.test(pm[1].trim())) topic = pm[1]; }
+      topic = String(topic).replace(/\b(create|make|generate|download|chey|cheyyi|kavali|please|bro|yaa|file|book|pdf)\b/ig, ' ').replace(/\s+/g, ' ').trim();
+      return { kind: 'pdf', topic: topic || 'Zevu AI Notes' };
+    }
+
     // Search: "search AI jobs", "google search TCS careers", "google TCS jobs"
     var m = q.match(/^(?:please\s+)?(?:google\s+search|search\s+online|search|find\s+online)\s+(.+)$/)
       || q.match(/^google\s+(.{3,})$/);
@@ -103,6 +118,7 @@
     ['✍️ LinkedIn post', 'LinkedIn post about Zevu AI'],
     ['✉️ Mail reply draft', 'Mail reply draft'],
     ['🌐 Open browser', 'open browser'],
+    ['📄 Create PDF', 'create pdf about data science'],
     ['✦ Task loop: apply TCS', '__taskloop__']
   ];
 
@@ -158,6 +174,21 @@
     var input = $('#input');
     if (input) { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); }
     if (route.kind === 'task-menu') { showMenu(text); return true; }
+    if (route.kind === 'browser') {
+      addRow(text, '<p>Browser panel open chesthunna bro \u2713</p>');
+      if (window.ZevuBrowser) window.ZevuBrowser.open();
+      return true;
+    }
+    if (route.kind === 'pdf') {
+      if (window.ZevuAgent && window.ZevuAgent.runCommand(text)) return true;
+      if (window.ZevuAgent && window.ZevuAgent.createPdf) {
+        var made = window.ZevuAgent.createPdf(route.topic, true);
+        addRow(text, '<p>PDF create chesina bro \u2713 Download avuthundi \u2014 ' + esc(route.topic)
+          + ' <a href="' + esc(made.url) + '" download="' + esc(made.name) + '" style="color:#7dd3fc;font-weight:700">\u2b07 Download PDF</a></p>');
+        return true;
+      }
+      return false;
+    }
     if (route.kind === 'search') {
       addRow(text, '<p>Searching bro ✓ <a href="' + esc(route.dest) + '" target="_blank" rel="noopener" '
         + 'style="color:#7dd3fc;font-weight:700">Open results →</a></p>');

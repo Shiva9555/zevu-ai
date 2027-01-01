@@ -317,8 +317,18 @@ function parseCommand(raw){
   // Bare site name: "youtube", "google bro", "linkedin.com" -> direct open
   const bareM=q.match(new RegExp('^('+siteNames+')(\\s+(bro|yaa|please|chey|cheyyi|open))*$'));
   if(bareM){const s=OPEN_SITES[bareM[1]];return {kind:'open',platform:s[0],dest:s[1]};}
-  if(/^(please\s+)?(open\s+browser|browser\s+open|browser)(\s+(chey|cheyyi|bro|yaa|please))?$/.test(q))
+  if(/^(please\s+)?((open|show|launch|start)\s+(the\s+)?browser(\s+panel)?|browser\s+(open|panel)|browser)(\s+(chey|cheyyi|bro|yaa|please))?$/.test(q))
     return {kind:'browser',platform:'Zevu Browser'};
+  // PDF create/download direct: "pdf create chey", "create pdf about
+  // data science", "python book pdf", "resume pdf download", "pdf kavali"
+  if(/\bpdf\b/.test(q)&&/\b(create|make|generate|download|give|send|chey|cheyyi|kavali|book|file|resume|notes?)\b/.test(q)
+     &&!/^(what|how|why|explain|describe|define)\b/.test(q)){
+    let topic=(text.match(/\b(?:about|on|for|of)\s+(.+)$/i)||[])[1]||'';
+    if(!topic){const m=q.match(/^(.+?)\s+(?:book\s+)?pdf\b/);if(m&&!/^(create|make|generate|download|give|send|please|the|a)$/.test(m[1].trim()))topic=m[1];}
+    if(!topic){const m=q.match(/\bpdf\s+(?:about\s+|on\s+|for\s+)?(.+)$/);if(m)topic=m[1];}
+    topic=topic.replace(/\b(create|make|generate|download|chey|cheyyi|kavali|please|bro|yaa|file|book|pdf)\b/ig,' ').replace(/\s+/g,' ').trim();
+    return {kind:'pdf',topic:topic?titleCase(topic):'Zevu AI Notes'};
+  }
   // Mail reply / email draft
   if(/^(please\s+)?((draft|write|create|prepare|send)\s+(a\s+)?)?(mail|email|gmail)\s+(reply|draft)\b/.test(q)||/^(reply|respond)\s+to\s+(this\s+|the\s+)?(mail|email)\b/.test(q)){
     return {kind:'post',title:'Mail reply draft',platform:'Gmail',topic:'Email reply',autoDraft:true,saveLabel:'Save mail draft',
@@ -357,6 +367,58 @@ function parseCommand(raw){
   }
   return null;
 }
+
+/* ---- Direct PDF create/download (no library, real .pdf blob) ---- */
+function pdfLines(topic){
+  const t=String(topic||'Zevu AI Notes');
+  const head=[t,'Created by Zevu AI - KURUVA SIVA',''];
+  const body={
+    'data science':['Data Science Notes','','1. What is Data Science','Data Science extracts useful knowledge from data using statistics,','programming and machine learning.','','2. Core skills','- Python, SQL, statistics, Excel','- Pandas, NumPy, Matplotlib, Scikit-learn','- Machine learning, deep learning, GenAI','','3. Workflow','Problem -> Data collection -> Cleaning -> EDA -> Model ->','Evaluation -> Deployment -> Monitoring','','4. Key algorithms','Linear/Logistic Regression, Decision Tree, Random Forest,','XGBoost, K-Means, SVM, Neural Networks','','5. Interview tip','Explain one project end to end: problem, data, model, result.'],
+    'python':['Python Notes','','1. Basics','Variables, data types, loops, functions, OOP.','','2. Data tools','Pandas for tables, NumPy for arrays, Matplotlib for charts.','','3. Practice','s = "zevu"; print(s[::-1])  # reverse a string','nums = [1,2,3]; print(sum(nums))','','4. Roadmap','Basics -> OOP -> Pandas -> SQL -> ML -> Projects -> Interview'],
+    'resume':['KURUVA SIVA','AI/ML Engineer | Data Scientist | GenAI Engineer','Kurnool, Andhra Pradesh | Immediate joiner','','Portfolio: https://shiva9555.github.io/kuruva-siva/','LinkedIn: https://www.linkedin.com/in/kuruva-siva/','GitHub: https://github.com/Shiva9555','','Education','B.Tech Computer Science (Data Science) - 70.83%','M.Tech CSE pursuing 2026-2028','','Skills','Python, SQL, Machine Learning, Deep Learning, GenAI,','Data Science, SAP ABAP, JavaScript, Node.js','','Highlights','NASSCOM Gold Data Science 98%, AI Engineer 85%','8 internships, IJIRT published researcher','Creator of Twiggy Genie (AI agent / MCP server)'],
+    'machine learning':['Machine Learning Notes','','Supervised: classification + regression (labelled data)','Unsupervised: clustering + dimensionality reduction','Evaluation: accuracy, precision, recall, F1, ROC-AUC','Overfitting: model memorises training data; fix with','regularisation, cross-validation and more data.'],
+    'interview':['Interview Questions','','1. Tell me about yourself (60 seconds, role-focused)','2. Explain your best project end to end','3. Difference between AI, ML and Deep Learning','4. How do you handle missing data?','5. Precision vs recall - when does each matter?','6. Why should we hire you? (skills + immediate joiner)']
+  };
+  const key=Object.keys(body).find(k=>t.toLowerCase().includes(k));
+  if(key)return head.concat(body[key]);
+  return head.concat([t+' - Quick Notes','','1. Overview','Key ideas about '+t+', explained simply.','','2. Important points','- Start with the basics and definitions','- Practice with small examples','- Build one project to prove the skill','','3. Next steps','Learn -> Practice -> Project -> Interview preparation','','Ask Zevu AI for a detailed version of any section.']);
+}
+function makePdfBlob(topic){
+  const lines=pdfLines(topic);
+  const escPdf=s=>String(s).replace(/[^\x20-\x7E]/g,'').replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+  const per=42,pages=[];
+  for(let i=0;i<lines.length;i+=per)pages.push(lines.slice(i,i+per));
+  const objs=[]; // 1 catalog 2 pages 3 font, then page+content pairs
+  const kids=pages.map((_,i)=>(4+i*2)+' 0 R').join(' ');
+  objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
+  objs[2]='<< /Type /Pages /Kids ['+kids+'] /Count '+pages.length+' >>';
+  objs[3]='<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>';
+  pages.forEach((pg,i)=>{
+    let content='BT /F1 13 Tf 48 792 Td 18 TL ';
+    pg.forEach((ln,j)=>{content+=(j?'T* ':'')+'('+escPdf(ln)+') Tj ';});
+    content+='ET';
+    objs[4+i*2]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents '+(5+i*2)+' 0 R /Resources << /Font << /F1 3 0 R >> >> >>';
+    objs[5+i*2]='<< /Length '+content.length+' >>\nstream\n'+content+'\nendstream';
+  });
+  let pdf='%PDF-1.4\n';const offsets=[];
+  for(let n=1;n<objs.length;n++){offsets[n]=pdf.length;pdf+=n+' 0 obj\n'+objs[n]+'\nendobj\n';}
+  const xref=pdf.length;
+  pdf+='xref\n0 '+objs.length+'\n0000000000 65535 f \n';
+  for(let n=1;n<objs.length;n++)pdf+=String(offsets[n]).padStart(10,'0')+' 00000 n \n';
+  pdf+='trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+  return new Blob([pdf],{type:'application/pdf'});
+}
+function createPdf(topic,autoDownload){
+  const blob=makePdfBlob(topic);
+  const url=URL.createObjectURL(blob);
+  const name=String(topic||'Zevu_AI').replace(/[^a-z0-9]+/gi,'_').replace(/^_+|_+$/g,'')+'_Zevu_AI.pdf';
+  if(autoDownload!==false){
+    const a=document.createElement('a');a.href=url;a.download=name;
+    document.body.appendChild(a);a.click();a.remove();
+  }
+  if(window.zevuProof)window.zevuProof('pdf_created',topic||'Zevu AI Notes',name);
+  return {url,name,blob};
+}
 function runCommand(text){
   const cmd=parseCommand(text); if(!cmd)return false;
   text=String(text).replace(/^(\[[^\]]*\]\s*)+/,'').trim();
@@ -368,6 +430,7 @@ function runCommand(text){
     const row=document.createElement('div');row.className='row';
     const msg=cmd.kind==='open' ? 'Opening '+cmd.platform+' bro ✓'
       : cmd.kind==='browser' ? 'Browser panel open chesthunna bro ✓'
+      : cmd.kind==='pdf' ? 'PDF create chesina bro ✓ Download avuthundi — '+cmd.topic
       : cmd.kind==='job'
       ? 'Your '+(cmd.company?cmd.company+' ':'')+(cmd.role?cmd.role+' ':'')+'application draft is below — review it, then approve to open the official careers page.'
       : 'Your '+cmd.platform+' draft is below — copy it, or approve to open '+cmd.platform+'.';
@@ -377,6 +440,16 @@ function runCommand(text){
   }
   if(cmd.kind==='open'){window.zevuProof&&window.zevuProof('site_opened',cmd.platform+' opened directly',cmd.dest);window.open(cmd.dest,'_blank','noopener');return true;}
   if(cmd.kind==='browser'){if(window.ZevuBrowser)window.ZevuBrowser.open();return true;}
+  if(cmd.kind==='pdf'){
+    const made=createPdf(cmd.topic,true);
+    const ans=msgs&&msgs.querySelector('.row:last-child .ans');
+    if(ans){const bar=document.createElement('div');bar.className='zevu-row';bar.style.marginTop='8px';
+      bar.innerHTML='<a href="'+made.url+'" download="'+esc(made.name)+'" style="color:#7dd3fc;font-weight:700">⬇ Download PDF</a>'
+        +' &nbsp; <a href="'+made.url+'" target="_blank" rel="noopener" style="color:#7dd3fc;font-weight:700">Open PDF →</a>';
+      ans.appendChild(bar);}
+    toast('PDF downloaded: '+made.name);
+    return true;
+  }
   agentAction(cmd.kind,cmd);
   return true;
 }
@@ -393,7 +466,7 @@ document.addEventListener('keydown',e=>{
 function init(){homePolish();connectors();voice();}
 new MutationObserver(()=>init()).observe(document.body,{childList:true,subtree:true});
 init();watchAnswer();
-window.ZevuAgent={agentAction,fixSQL,fixJava,careersUrl,parseCommand,runCommand,connectors:EXTRA.map(x=>x[2])};
+window.ZevuAgent={agentAction,fixSQL,fixJava,careersUrl,parseCommand,runCommand,createPdf,makePdfBlob,pdfLines,connectors:EXTRA.map(x=>x[2])};
 })();
 
 /* Voice override: speed.js intercepts #mic first, so replace it with our own button.
