@@ -72,6 +72,7 @@ const css=document.createElement('style');css.textContent=`
 .zs-logout{width:100%;text-align:left;background:#2a2a2a;border:1px solid #383838;border-radius:18px;padding:17px 18px;color:#ff453a;font-size:16.5px;font-weight:600;margin-top:14px}
 .zs-wa-status{display:inline-flex;gap:8px;align-items:center;background:#3a2a1a;color:#ffb86b;border-radius:999px;padding:6px 13px;font-weight:700;font-size:13px}
 .chan{cursor:pointer;width:100%;text-align:left}.chan:hover{background:#2a2a2a}.chan small{color:#8e8e8e;margin-left:auto;font-size:11px}.chan .cdot{background:#666!important}
+.sidefoot .user{cursor:pointer;border-radius:11px}.sidefoot .user:hover,.sidefoot .user:focus{background:#2a2a2a;outline:none}.sidefoot .user .chev{margin-left:auto;color:#8e8e8e;font-size:18px}
 #waOverlay{display:none;position:fixed;inset:0;background:#171717;z-index:80;overflow-y:auto}
 #waOverlay.open{display:block}
 .wa-wrap{max-width:640px;margin:0 auto;padding:20px 18px 80px;text-align:center}
@@ -343,7 +344,10 @@ function wireWhatsAppChannel(){
   chan.onclick=()=>{openWhatsApp();const side=$('#side');if(side)side.classList.remove('open');
     const sc=$('#scrim');if(sc)sc.classList.remove('on');};
 }
+function openAccount(){openSettings();setTimeout(()=>{openPanel('account');const p=document.querySelector('#panel-account');if(p)p.scrollIntoView({behavior:'smooth',block:'start'});},60);}
+function wireProfile(){const u=document.querySelector('.sidefoot .user');if(!u||u.dataset.wired)return;u.dataset.wired='1';u.setAttribute('role','button');u.setAttribute('tabindex','0');u.title='Account, profile and plan';if(!u.querySelector('.chev')){const c=document.createElement('span');c.className='chev';c.textContent='›';u.appendChild(c);}const go=()=>{openAccount();const side=$('#side');if(side)side.classList.remove('open');const sc=$('#scrim');if(sc)sc.classList.remove('on');};u.addEventListener('click',go);u.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});}
+document.addEventListener('click',e=>{const u=e.target.closest&&e.target.closest('.sidefoot .user');if(u){e.preventDefault();openAccount();}},true);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__zevuInstall=e;});
-build();syncProfile();wireWhatsAppChannel();
-window.ZevuSettings={open:openSettings,build,openWhatsApp};
+build();syncProfile();wireWhatsAppChannel();wireProfile();
+window.ZevuSettings={open:openSettings,build,openWhatsApp,openAccount};
 })();
