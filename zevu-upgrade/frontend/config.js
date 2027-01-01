@@ -1,2 +1,2 @@
-window.ZEVU_CONFIG={API_BASE:"http://localhost:8000"};
-// After deploy, change to your Render URL, e.g. https://zevu-ai.onrender.com
+window.ZEVU_CONFIG={API_BASE:"https://zevu-ai-backend.onrender.com"};
+// Live Zevu backend (FastAPI on Render). Chat: POST /chat {user_id,message}
