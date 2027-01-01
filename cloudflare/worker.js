@@ -1,37 +1,28 @@
 // Zevu AI multi-model router (Cloudflare Worker)
 // Keys live ONLY as Worker secrets: GEMINI_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY
 // Never put keys in GitHub Pages JS. See README.md in this folder.
-const ALLOWED_ORIGINS = new Set([
-  "https://shiva9555.github.io",
-  "http://localhost:5173",
-  "http://127.0.0.1:5500",
-]);
-
-function corsHeaders(origin) {
-  const allowOrigin = ALLOWED_ORIGINS.has(origin) ? origin : "https://shiva9555.github.io";
-  return {
-    "Access-Control-Allow-Origin": allowOrigin,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
-    "Vary": "Origin",
-  };
-}
+import {parseAllowedOrigins,buildCorsHeaders,enforceGuardrails} from "./worker-guard.js";
 
 export default {
   async fetch(request, env) {
+    const allowedOrigins = parseAllowedOrigins(env);
     const origin = request.headers.get("Origin") || "";
     if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+      return new Response(null, { status: 204, headers: buildCorsHeaders(origin, allowedOrigins) });
     }
     if (request.method !== "POST") {
-      return new Response("Method Not Allowed", { status: 405, headers: corsHeaders(origin) });
+      return new Response("Method Not Allowed", { status: 405, headers: buildCorsHeaders(origin, allowedOrigins) });
     }
+    const { blocked, cors } = await enforceGuardrails(request, env, origin, allowedOrigins);
+    if (blocked) return blocked;
     let body;
     try { body = await request.json(); }
-    catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: corsHeaders(origin) }); }
+    catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: cors }); }
 
     const modelRoute = body.model || "zevu-spark";
     const messages = Array.isArray(body.messages) ? body.messages : [];
+    if (messages.length > Number(env.MAX_MESSAGES || 30))
+      return Response.json({ error: "Too many messages" }, { status: 413, headers: cors });
     const systemPrompt = body.system ||
       "You are Zevu AI, friendly personal agent. Answer detailed and clear, simple Telugu-English mix if user uses it. If asked to save a task, include ONE ```zevu-task JSON block at the end: {\"title\":\"...\",\"priority\":\"Low|Medium|High\",\"due\":\"YYYY-MM-DD or empty\"}";
 
@@ -54,10 +45,10 @@ export default {
       }
       return new Response(upstream, {
         status: 200,
-        headers: { ...corsHeaders(origin), "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "Connection": "keep-alive" },
+        headers: { ...cors, "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform", "Connection": "keep-alive" },
       });
     } catch (err) {
-      return Response.json({ error: err?.message || "Upstream provider error" }, { status: 502, headers: corsHeaders(origin) });
+      return Response.json({ error: err?.message || "Upstream provider error" }, { status: 502, headers: cors });
     }
   },
 };

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache,no-store,must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171717"><meta name="description" content="Zevu AI — dark, fast AI chat by KURUVA SIVA."><title>Zevu AI</title><script>(function(){try{if(localStorage.getItem('zevu-cache-v18'))return;localStorage.setItem('zevu-cache-v18','1');setTimeout(function(){location.reload()},600);if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})})}if(window.caches){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})})}}catch(e){}})();</script><link rel="icon" href="favicon.ico?v=11" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=11"><link rel="icon" type="image/svg+xml" href="favicon.svg?v=11"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=11"><link rel="manifest" href="manifest.webmanifest?v=11">
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache,no-store,must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#171717"><meta name="description" content="Zevu AI — dark, fast AI chat by KURUVA SIVA."><title>Zevu AI</title><script>(function(){try{if(localStorage.getItem('zevu-cache-v19'))return;localStorage.setItem('zevu-cache-v19','1');setTimeout(function(){location.reload()},600);if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})})}if(window.caches){caches.keys().then(function(ks){ks.forEach(function(k){caches.delete(k)})})}}catch(e){}})();</script><link rel="icon" href="favicon.ico?v=11" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=11"><link rel="icon" type="image/svg+xml" href="favicon.svg?v=11"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=11"><link rel="manifest" href="manifest.webmanifest?v=11">
 <style>
 *{box-sizing:border-box}html,body{height:100%}body{margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#212121;color:#ececec;-webkit-font-smoothing:antialiased}button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}a{color:#e8a184}.app{display:flex;height:100dvh;overflow:hidden}
 .side{width:272px;flex:0 0 272px;background:#000;border-right:1px solid #2a2a2a;display:flex;flex-direction:column;padding:14px 10px;z-index:40;transition:.22s}.logo{display:flex;align-items:center;gap:10px;padding:4px 10px 14px;font-weight:700;font-size:19px}.mark{width:34px;height:34px;border-radius:10px;object-fit:cover;box-shadow:0 2px 10px #14b8a640}.new{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:11px;background:#2a2a2a;border:1px solid #383838;font-weight:600;font-size:14px}.new:hover{background:#333;border-color:#d97757}.new span{color:#e8a184;font-size:18px}.nav{margin-top:8px;display:flex;flex-direction:column;gap:1px}.nav button,.hist button{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 11px;border-radius:9px;font-size:14px;color:#d6d6d6;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nav button:hover,.hist button:hover,.nav button.on,.hist button.on{background:#2a2a2a;color:#fff}.label{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#8e8e8e;padding:18px 11px 6px}.hist{flex:1;overflow-y:auto;min-height:40px}.empty{font-size:13px;color:#8e8e8e;padding:5px 11px;line-height:1.5}.sidefoot{border-top:1px solid #2a2a2a;padding-top:8px}.user{display:flex;align-items:center;gap:10px;padding:8px 11px;font-size:13.5px}.ava2{width:30px;height:30px;border-radius:50%;background:#d97757;display:grid;place-items:center;font-weight:700;color:#fff;font-size:13px}
@@ -209,5 +209,43 @@ var seen=new WeakSet();
 function scan(){document.querySelectorAll('.ans').forEach(function(el){if(seen.has(el))return;if(el.textContent.includes('zevu-task')){var r=window.extractAndSaveZevuTask(el.textContent);if(r.savedTask){seen.add(el);el.textContent=r.cleanText;var g=document.querySelector('[data-view="code"]');if(g)g.innerHTML='🎯 Goals <span class="z17badge">'+load().filter(function(t){return !t.done}).length+'</span>'}}})}
 new MutationObserver(scan).observe(document.body,{childList:true,subtree:true,characterData:true});scan();
 console.log('zevu v18 tooltip+status+zevu-task');
+})();</script>
+
+<script>(function(){/*zevu-v19 apply-job approval*/
+var AK='zevu_approvals_v1',TK='zevu_tasks_v1';
+function load(k){try{var a=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+function esc(v){return String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function feed(){return document.querySelector('#chat-messages,[data-chat-feed],main')||document.body}
+function saveApproval(r){var a=load(AK);a.unshift(r);localStorage.setItem(AK,JSON.stringify(a))}
+function setStatus(id,st){var a=load(AK).map(function(r){if(r.id===id)r.status=st;return r});localStorage.setItem(AK,JSON.stringify(a));
+ var c=document.querySelector('[data-approval-id="'+id+'"]');if(!c)return;
+ var b=c.querySelector('.zevu-approval-status');if(b){b.textContent=st==='approved'?'Approved & queued — not submitted yet':'Cancelled';b.style.color=st==='approved'?'#4ade80':'#f87171'}
+ var ac=c.querySelector('.zevu-approval-actions');if(ac)ac.remove()}
+function followTask(r){var t=load(TK);t.unshift({id:'task_'+Date.now(),title:'Follow up: '+r.role+' at '+r.company,priority:'High',due:'',done:false,status:'Pending',source:'apply-job-approval',createdAt:new Date().toISOString()});localStorage.setItem(TK,JSON.stringify(t))}
+function render(r){var c=document.createElement('section');c.className='zevu-approval-card';c.dataset.approvalId=r.id;
+ c.style.cssText='margin:12px auto;max-width:720px;padding:14px;border-radius:12px;border:1px solid #32323d;background:#15151c;color:#f4f4f6;display:grid;gap:10px';
+ c.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:12px;text-transform:uppercase;color:#f59e0b;font-weight:600">Approval Gate · Apply Job</span><span class="zevu-approval-status" style="font-size:12px;opacity:.8">Pending review</span></div>'
+ +'<div style="font-size:14px"><strong>'+esc(r.role)+'</strong> at <strong>'+esc(r.company)+'</strong><div style="opacity:.78;font-size:12px">'+esc(r.location)+' · Resume: '+esc(r.resumeVersion)+'</div>'
+ +'<div style="opacity:.78;font-size:12px">Approve = queue + backend draft. No fake submit; direct submit needs browser worker.</div></div>'
+ +'<div class="zevu-approval-actions" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" data-approve-job="'+r.id+'" style="padding:7px 12px;border-radius:8px;border:none;background:#22c55e;color:#0b120d;font-weight:600;cursor:pointer">Approve &amp; Queue</button>'
+ +'<button type="button" data-cancel-job="'+r.id+'" style="padding:7px 12px;border-radius:8px;border:1px solid #3f3f4a;background:transparent;color:#e4e4e7;cursor:pointer">Cancel</button></div>';
+ feed().appendChild(c);c.scrollIntoView({behavior:'smooth',block:'center'})}
+window.zevuApplyJobApproval=function(o){o=o||{};var r={id:'app_'+Date.now()+'_'+Math.random().toString(36).slice(2,6),type:'apply-job',status:'pending',
+ role:o.role||'Data Science / AI Engineer',company:o.company||'Selected Listing',location:o.location||'India / Remote',
+ resumeVersion:o.resumeVersion||'Kuruva_Siva_Aspiring_Data_Scientist.pdf',jobUrl:o.jobUrl||'',createdAt:new Date().toISOString()};
+ saveApproval(r);render(r);return r};
+document.addEventListener('click',function(e){
+ var ap=e.target.closest&&e.target.closest('[data-approve-job]'),cn=e.target.closest&&e.target.closest('[data-cancel-job]');
+ if(ap){var id=ap.getAttribute('data-approve-job');var r=load(AK).filter(function(x){return x.id===id})[0]||{};
+  setStatus(id,'approved');followTask(r);
+  /* preserve backend draft flow, never fake submit */
+  try{fetch('https://zevu-ai-backend.onrender.com/jobs/apply/draft',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({role:r.role,company:r.company,location:r.location,job_url:r.jobUrl})}).catch(function(){})}catch(x){}
+  return}
+ if(cn){setStatus(cn.getAttribute('data-cancel-job'),'cancelled');return}
+ var b=e.target.closest&&e.target.closest('button,[role="button"]');
+ if(b&&/apply job/i.test(b.textContent||'')&&!/approve/i.test(b.textContent||'')){e.preventDefault();e.stopPropagation();window.zevuApplyJobApproval()}
+},true);
+console.log('zevu v19 apply-job approval zevu_approvals_v1');
 })();</script>
 </body></html>
