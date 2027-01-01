@@ -126,7 +126,7 @@ function agentAction(kind){
        dl.onclick=()=>{const blob=new Blob([draft],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Kuruva_Siva_'+co.replace(/[^a-z0-9]+/gi,'_')+'_'+role.replace(/[^a-z0-9]+/gi,'_')+'_Cover_Letter.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Cover letter downloaded.');};
        const dest=careersUrl(co,role);
        const approve=document.createElement('button');approve.type='button';approve.className='job-action';approve.textContent=dest.official?'Approve & open '+co+' careers (official)':'Approve & find '+co+' careers';
-       approve.onclick=()=>{entry.approved=true;entry.approvedAt=Date.now();entry.careersUrl=dest.url;const cur=store('zevu_applications',[]);if(cur[0]&&cur[0].at===entry.at){cur[0]=entry;save('zevu_applications',cur);}toast(dest.official?'Approved. Opening official '+co+' careers page — submit there yourself.':'Approved. Opening careers search — submit on the official site yourself.');window.open(dest.url,'_blank','noopener');};
+       approve.onclick=()=>{entry.approved=true;entry.approvedAt=Date.now();entry.careersUrl=dest.url;const cur=store('zevu_applications',[]);if(cur[0]&&cur[0].at===entry.at){cur[0]=entry;save('zevu_applications',cur);}window.zevuProof&&window.zevuProof('job_approved',co+' '+role+' approved; opened careers, user submits manually',dest.url);toast(dest.official?'Approved. Opening official '+co+' careers page — submit there yourself.':'Approved. Opening careers search — submit on the official site yourself.');window.open(dest.url,'_blank','noopener');};
        row.append(copy,dl,approve);
        toast('Application draft ready for '+co+'.');
      },'Draft application');
@@ -143,7 +143,11 @@ function agentAction(kind){
        const all=store('zevu_post_drafts',[]);all.unshift({plat,topic,body,at:Date.now()});save('zevu_post_drafts',all);
        showOut(m,'✅ '+plat+' draft saved for your review.\n\n'+body);
        const row=m.querySelector('.zevu-row');const c=document.createElement('button');c.className='ghost';c.textContent='Copy draft';
-       c.onclick=()=>navigator.clipboard?.writeText(body).then(()=>toast('Draft copied.'));row.appendChild(c);},'Save draft');
+       c.onclick=()=>navigator.clipboard?.writeText(body).then(()=>toast('Draft copied.'));row.appendChild(c);
+       const dest=plat==='LinkedIn'?'https://www.linkedin.com/feed/':plat==='Instagram'?'https://www.instagram.com/':'https://web.whatsapp.com/';
+       const ap=document.createElement('button');ap.className='ghost';ap.textContent='Approve & open '+plat+' (official)';
+       ap.onclick=()=>{navigator.clipboard?.writeText(body);window.zevuProof&&window.zevuProof('post_approved',plat+' draft approved; opened official site, user posts manually',dest);toast('Approved. Draft copied — paste and post on '+plat+' yourself.');window.open(dest,'_blank','noopener');};
+       row.appendChild(ap);window.zevuProof&&window.zevuProof('post_draft',plat+' draft saved for approval',dest);},'Save draft');
   }
 }
 

@@ -69,16 +69,22 @@
   const menu = document.getElementById('plusMenu');
   if (menu) {
     const img = document.createElement('button'); img.textContent = '🎨 Create image';
-    img.onclick = async () => {
-      const prompt = prompt('Describe the picture'); if (!prompt) return;
-      const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&nologo=true`;
-      window.open(url, '_blank');
+    img.onclick = () => {
+      const promptText = prompt('Describe the picture'); if (!promptText) return;
+      const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(promptText)}?width=1024&height=1024&nologo=true&seed=${Date.now()}`;
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;inset:0;background:#000c;z-index:100;display:grid;place-items:center;padding:18px';
+      box.innerHTML = `<div style="background:#242424;border:1px solid #444;border-radius:20px;padding:16px;max-width:560px;width:100%;color:#fff"><b>🎨 Zevu image</b><p style="color:#bbb">${promptText.replace(/[<>&]/g,'')}</p><img src="${url}" alt="Generated image" style="width:100%;border-radius:14px;min-height:220px;background:#333"><div style="display:flex;gap:10px;margin-top:12px"><a href="${url}" download="zevu-image.jpg" target="_blank" rel="noopener" style="flex:1;text-align:center;background:#ececec;color:#111;padding:11px;border-radius:11px;font-weight:700;text-decoration:none">Download</a><button style="flex:1;padding:11px;border-radius:11px">Close</button></div></div>`;
+      box.querySelector('button').onclick = () => box.remove();
+      box.onclick = e => { if (e.target === box) box.remove(); };
+      document.body.appendChild(box);
+      window.zevuProof && window.zevuProof('image_created', promptText, url);
     };
     const speak = document.createElement('button'); speak.textContent = '🔊 Read last reply';
     speak.onclick = () => {
-      const bubbles = document.querySelectorAll('.bubble');
-      const text = bubbles.length ? bubbles[bubbles.length - 1].textContent : 'Hello, I am Zevu.';
-      speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+      const bubbles = document.querySelectorAll('#msgs .ans');
+      const text = (bubbles.length ? bubbles[bubbles.length - 1].innerText : 'Hello, I am Zevu.').replace(/https?:\/\/\S+/g,'').slice(0,700);
+      speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang='en-IN'; speechSynthesis.speak(u);
     };
     menu.append(img, speak);
   }
