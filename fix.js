@@ -102,7 +102,7 @@
   function addLinkedInShare() {
     document.querySelectorAll('button').forEach(function (b) {
       if (b.dataset.zevuShare || !visible(b)) return;
-      if (!/save post/i.test(b.textContent || '')) return;
+      if (!/save (post|draft)/i.test(b.textContent || '')) return;
       b.dataset.zevuShare = '1';
       var s = document.createElement('button');
       s.type = 'button';
