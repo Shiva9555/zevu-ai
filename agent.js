@@ -33,7 +33,8 @@ body{background:#262624}.main{background:#262624}.side{background:#1f1e1d}
 .zevu-row button,.zevu-row a{background:#d97757;color:#1c1713;border:0;border-radius:999px;padding:11px 18px;font-weight:700;cursor:pointer;text-decoration:none;font-size:14px}
 .zevu-row .ghost{background:transparent;color:#f0eadf;border:1px solid #5a554b}
 .zevu-out{white-space:pre-wrap;background:#1f1e1d;border:1px solid #45443f;border-radius:14px;padding:14px;margin-top:16px;font-size:14px;line-height:1.6;display:none}
-.zevu-err{color:#ff9c8a;font-size:13px;font-weight:700;margin-top:10px;display:none}.zevu-history{margin-top:16px}.zevu-history h3{font-size:14px;margin:0 0 8px}.zevu-history div{background:#1f1e1d;border:1px solid #45443f;border-radius:10px;padding:9px 11px;margin:6px 0;font-size:13px;color:#d8d2c6}.zevu-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#f0eadf;color:#262624;padding:11px 18px;border-radius:999px;font-weight:700;font-size:14px;z-index:99;box-shadow:0 12px 34px #0008}
+.zevu-err{color:#ff9c8a;font-size:13px;font-weight:700;margin-top:10px;display:none}.zevu-history{margin-top:16px}.zevu-history h3{font-size:14px;margin:0 0 8px}.zevu-history div{background:#1f1e1d;border:1px solid #45443f;border-radius:10px;padding:9px 11px;margin:6px 0;font-size:13px;color:#d8d2c6}.scroll{padding-bottom:360px!important;scroll-padding-bottom:360px}
+.zevu-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#f0eadf;color:#262624;padding:11px 18px;border-radius:999px;font-weight:700;font-size:14px;z-index:99;box-shadow:0 12px 34px #0008}
 `;
 document.head.appendChild(css);
 function toast(msg){const t=document.createElement('div');t.className='zevu-toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
@@ -150,10 +151,10 @@ function agentAction(kind,opts={}){
        const all=store('zevu_post_drafts',[]);all.unshift({plat,topic,body,at:Date.now()});save('zevu_post_drafts',all);
        showOut(m,'✅ '+plat+' draft saved for your review.\n\n'+body);
        const row=m.querySelector('.zevu-row');row.querySelectorAll('.post-action').forEach(x=>x.remove());const c=document.createElement('button');c.className='ghost post-action';c.textContent='Copy draft';
-       c.onclick=()=>navigator.clipboard?.writeText(body).then(()=>toast('Draft copied.'));row.appendChild(c);
-       const dest=plat==='LinkedIn'?'https://www.linkedin.com/feed/':plat==='Instagram'?'https://www.instagram.com/':plat==='Gmail'?'https://mail.google.com/':'https://web.whatsapp.com/';
-       const ap=document.createElement('button');ap.className='post-action';ap.textContent='Approve & open '+plat+' (official)';
-       ap.onclick=()=>{navigator.clipboard?.writeText(body);window.zevuProof&&window.zevuProof('post_approved',plat+' draft approved; opened official site, user posts manually',dest);toast('Approved. Draft copied — paste and post on '+plat+' yourself.');window.open(dest,'_blank','noopener');};
+       c.onclick=()=>{const cur=m.querySelector('#z-body').value.trim()||body;navigator.clipboard?.writeText(cur).then(()=>toast('Draft copied — paste it in '+plat+'.'));};row.appendChild(c);
+       const dest=(opts.dest&&plat===opts.platform)?opts.dest:plat==='LinkedIn'?'https://www.linkedin.com/feed/':plat==='Instagram'?'https://www.instagram.com/':plat==='Gmail'?'https://mail.google.com/':'https://web.whatsapp.com/';
+       const ap=document.createElement('button');ap.className='post-action';ap.textContent=(opts.dest&&plat===opts.platform&&opts.approveLabel)?opts.approveLabel:'Approve & open '+plat+' (official)';
+       ap.onclick=()=>{const cur=m.querySelector('#z-body').value.trim()||body;navigator.clipboard?.writeText(cur);window.zevuProof&&window.zevuProof('post_approved',plat+' draft approved; opened official site, user posts manually',dest);toast('Approved. Draft copied — paste it in '+plat+' and send/post yourself.');window.open(dest,'_blank','noopener');};
        row.appendChild(ap);window.zevuProof&&window.zevuProof('post_draft',plat+' draft saved for approval',dest);},opts.saveLabel||'Save draft');
     if(opts.platform)m.querySelector('#z-plat').value=opts.platform;
     if(opts.topic)m.querySelector('#z-topic').value=opts.topic;
@@ -279,12 +280,12 @@ const KNOWN_ROLES=['AI/ML Engineer','Machine Learning Engineer','GenAI Engineer'
 const titleCase=s=>s.replace(/\b\w/g,c=>c.toUpperCase()).replace(/\bAi\b/g,'AI').replace(/\bMl\b/g,'ML').replace(/\bGenai\b/g,'GenAI');
 function parseCommand(raw){
   const text=String(raw||'').trim(); if(!text)return null;
-  const q=text.toLowerCase().replace(/[?.!]+$/,'').trim();
+  const q=text.toLowerCase().replace(/\blinked\s+in\b/g,'linkedin').replace(/[?.!]+$/,'').trim();
   // Strict: normal questions always go to chat, never create a draft card.
   if(/^(explain|what|how|why|when|where|who|which|describe|define|tell me|meaning|difference|complete sense)\b/.test(q))return null;
   // LinkedIn reply/message — explicit command only
-  if(/^(please\s+)?((draft|write|create|prepare|give|send)\s+(a\s+)?)?linkedin\s+(message\s+|dm\s+)?reply\b/.test(q)||/^(draft|write|create|prepare)\s+(a\s+)?reply\s+(for|to)\s+linkedin\b/.test(q)){
-    return {kind:'post',title:'LinkedIn message reply',platform:'LinkedIn',topic:'Message reply',autoDraft:true,saveLabel:'Save reply draft',
+  if(/^(please\s+)?((draft|write|create|prepare|give|send|open)\s+(a\s+)?)?linkedin\s+(message\s+|dm\s+)?reply\b/.test(q)||/^(draft|write|create|prepare|give|send)\s+(a\s+)?reply\s+(for|to|on|in)\s+linkedin\b/.test(q)||/^(message|dm)\s+reply\s+(on|in|for|to)\s+linkedin\b/.test(q)||/^reply\s+(on|in|to)\s+linkedin(\s+message)?\b/.test(q)||/^open\s+linkedin\s+(messaging|messages|inbox)\b/.test(q)){
+    return {kind:'post',title:'LinkedIn message reply',platform:'LinkedIn',topic:'Message reply',autoDraft:true,saveLabel:'Save reply draft',dest:'https://www.linkedin.com/messaging/',approveLabel:'Approve & open LinkedIn messaging',
       body:'Hi, thank you for reaching out. I am Kuruva Siva, an AI/ML Engineer and Data Scientist, and an immediate joiner. I am interested in the opportunity. Please share the next steps.\n\nPortfolio: https://shiva9555.github.io/kuruva-siva/'};
   }
   // Mail reply / email draft
