@@ -1,1 +1,14 @@
-{"description":"Zevu AI backend — Gemini/Claude chat API, keys from environment only","engines":{"node":">=18"},"license":"MIT","main":"server.js","name":"zevu-ai-backend","scripts":{"start":"node server.js"},"version":"1.0.0"}
+{
+  "description": "Zevu AI backend \u2014 Gemini/Claude chat API, keys from environment only",
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "main": "server.js",
+  "name": "zevu-ai-backend",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/zevu.test.js"
+  },
+  "version": "1.0.0"
+}

@@ -23,7 +23,7 @@ function json(res, code, obj, req) {
     'Access-Control-Allow-Origin': corsOrigin(req),
     'Vary': 'Origin',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS',
   });
   res.end(JSON.stringify(obj));
 }
@@ -75,7 +75,7 @@ async function chat(message, history = []) {
   throw new Error('AI key not configured yet (aiConfigured: false) — add GEMINI_API_KEY in Render > Environment');
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   currentReq = req;
   const u = new URL(req.url, 'http://x');
   if (req.method === 'OPTIONS') return json(res, 204, {});
@@ -85,7 +85,7 @@ const server = http.createServer((req, res) => {
       app: 'zevu-backend',
       aiConfigured: !!(process.env.GEMINI_API_KEY || process.env.CLAUDE_API_KEY),
       provider: process.env.GEMINI_API_KEY ? 'gemini' : process.env.CLAUDE_API_KEY ? 'claude' : null,
-      time: new Date().toISOString(),
+      time: new Date().toISOString(), connectors: connectors.list().map(c => ({ id: c.id, status: c.status })), paymentsConfigured: payments.configured(), browserWorkerConfigured: !!process.env.BROWSER_WORKER_URL,
     });
   }
   if ((u.pathname === '/chat' || u.pathname === '/api/chat') && req.method === 'POST') {
@@ -127,6 +127,7 @@ const server = http.createServer((req, res) => {
     const user = authUser(); if (!user) return json(res, 401, { error: 'login required' });
     const [, , , aid, decision] = u.pathname.split('/');
     const a = store.decideApproval(user.id, aid, decision === 'approve' ? 'approved' : 'rejected');
+    if (a?.payload?.jobId) agent.decideJob(user.id, a.payload.jobId, decision);
     return a ? json(res, 200, { approval: a }) : json(res, 404, { error: 'approval not found or decided' }); }
   if (req.method === 'POST' && u.pathname === '/api/payments/order') return readBody(async b => {
     try { const user = authUser(); const order = await payments.createOrder(b.plan, user?.id);
@@ -134,11 +135,99 @@ const server = http.createServer((req, res) => {
     catch(e){ json(res, 400, { error: e.message }); } });
   if (req.method === 'POST' && u.pathname === '/api/payments/verify') return readBody(async b => {
     const ok = payments.verifySignature(b.orderId, b.paymentId, b.signature);
-    json(res, ok ? 200 : 400, { verified: ok }); });
+    let user = null;
+    if (ok) { const rec = store.updatePayment(b.orderId, { status: 'paid', paymentId: b.paymentId });
+      const auth = authUser(); const months = payments.PLAN_DETAILS[rec?.plan || b.plan]?.months || 1;
+      if (auth) user = store.setPlan(auth.id, 'plus', months); }
+    json(res, ok ? 200 : 400, { verified: ok, user }); });
   if (req.method === 'POST' && u.pathname === '/api/image') return readBody(async b => {
     const prompt = encodeURIComponent(b.prompt || 'a cute pink AI mascot');
     json(res, 200, { imageUrl: `https://image.pollinations.ai/prompt/${prompt}?width=1024&height=1024&nologo=true` }); });
-  json(res, 404, { error: 'not found', routes: ['GET /api/health','POST /api/chat','POST /api/auth/register','POST /api/auth/login','GET /api/memory','GET /api/connectors','POST /api/agent/plan','GET /api/approvals','POST /api/payments/order','POST /api/image'] });
+
+  const baseUrl = () => (process.env.PUBLIC_BASE_URL || `https://${req.headers.host || 'zevu-ai.onrender.com'}`).replace(/\/$/,'');
+  if (req.method === 'GET' && u.pathname === '/api/me') {
+    const user = authUser(); if (!user) return json(res, 401, { error: 'login required' });
+    return json(res, 200, { user: store.publicUser(user), payments: store.paymentsFor(user.id) }); }
+  if (req.method === 'DELETE' && u.pathname === '/api/me') {
+    const user = authUser(); if (!user) return json(res, 401, { error: 'login required' });
+    return json(res, 200, { deleted: store.deleteAccount(user.id) }); }
+  if (req.method === 'POST' && u.pathname === '/api/auth/logout') {
+    store.logout((req.headers.authorization || '').replace('Bearer ', ''));
+    return json(res, 200, { ok: true }); }
+  // Connectors OAuth: start -> provider consent -> callback (code exchange)
+  const connStart = u.pathname.match(/^\/api\/connectors\/([a-z]+)\/start$/);
+  if (req.method === 'GET' && connStart) {
+    const user = authUser();
+    const redirectUri = `${baseUrl()}${connectors.callbackPath(connStart[1])}`;
+    const result = connectors.authLink(connStart[1], redirectUri, user?.id || 'guest');
+    return json(res, result.status === 'ready' || result.status === 'configured_token_based' ? 200 : 501,
+      { connector: connStart[1], redirectUri, ...result }); }
+  const connCallback = u.pathname.match(/^\/api\/connectors\/([a-z]+)\/callback$/);
+  if (req.method === 'GET' && connCallback) {
+    const cid = connCallback[1];
+    const state = connectors.verifyState(u.searchParams.get('state'), cid);
+    if (!state) return json(res, 400, { error: 'invalid or expired OAuth state' });
+    if (u.searchParams.get('error')) return json(res, 400, { error: 'provider denied: ' + u.searchParams.get('error') });
+    const code = u.searchParams.get('code');
+    if (!code) return json(res, 400, { error: 'code required' });
+    connectors.exchangeCode(cid, code, `${baseUrl()}${connectors.callbackPath(cid)}`)
+      .then(tokenData => {
+        const account = store.saveConnectorAccount(state.u, cid, tokenData);
+        json(res, 200, { ok: true, connector: cid, account,
+          note: account.tokenStored ? 'Connected. Token stored encrypted.' : 'Authorized, but set TOKEN_ENCRYPTION_KEY to store the token.' });
+      })
+      .catch(e => json(res, 502, { error: String(e.message || e) }));
+    return; }
+  if (req.method === 'GET' && u.pathname === '/api/connectors/accounts') {
+    const user = authUser(); if (!user) return json(res, 401, { error: 'login required' });
+    return json(res, 200, { connectors: connectors.list(store.connectorAccountsFor(user.id)) }); }
+  const connDelete = u.pathname.match(/^\/api\/connectors\/([a-z]+)$/);
+  if (req.method === 'DELETE' && connDelete) {
+    const user = authUser(); if (!user) return json(res, 401, { error: 'login required' });
+    return json(res, 200, { disconnected: store.disconnectConnector(user.id, connDelete[1]) }); }
+  // Browser-agent queue
+  if (req.method === 'POST' && u.pathname === '/api/agent/jobs') return readBody(async b => {
+    if (!String(b.task || '').trim()) return json(res, 400, { error: 'task required' });
+    const user = authUser();
+    const { job, approval } = agent.createJob(user?.id || 'guest', b.task);
+    json(res, 200, { job, approval, proof: store.proofFor(job.id) }); });
+  if (req.method === 'GET' && u.pathname === '/api/agent/jobs') {
+    const user = authUser(); if (!user) return json(res, 401, { error: 'login required' });
+    return json(res, 200, { jobs: store.jobsFor(user.id) }); }
+  const jobRoute = u.pathname.match(/^\/api\/agent\/jobs\/([^/]+)(\/(approve|reject|run|proof))?$/);
+  if (jobRoute) {
+    const user = authUser(); const job = store.jobById(jobRoute[1]);
+    if (!job || (user && job.userId !== user.id) || (!user && job.userId !== 'guest'))
+      return json(res, 404, { error: 'job not found' });
+    const action = jobRoute[3];
+    if (req.method === 'GET' && !action) return json(res, 200, { job, proof: store.proofFor(job.id) });
+    if (req.method === 'GET' && action === 'proof') return json(res, 200, { proof: store.proofFor(job.id) });
+    if (req.method === 'POST' && (action === 'approve' || action === 'reject')) {
+      const updated = agent.decideJob(job.userId, job.id, action);
+      return json(res, 200, { job: updated, proof: store.proofFor(job.id) }); }
+    if (req.method === 'POST' && action === 'run') {
+      const updated = await agent.runJob(job.id);
+      return json(res, 200, { job: updated, proof: store.proofFor(job.id) }); }
+  }
+  // Razorpay checkout config + webhook (raw body signature)
+  if (req.method === 'GET' && u.pathname === '/api/payments/config') {
+    try { return json(res, 200, payments.checkoutConfig(u.searchParams.get('plan') || 'monthly')); }
+    catch (e) { return json(res, 400, { error: e.message }); } }
+  if (req.method === 'POST' && u.pathname === '/api/payments/webhook') {
+    let raw = ''; req.on('data', c => { raw += c; if (raw.length > 1e6) req.destroy(); });
+    req.on('end', () => {
+      if (!payments.verifyWebhook(raw, req.headers['x-razorpay-signature']))
+        return json(res, 400, { error: 'invalid webhook signature' });
+      try {
+        const event = JSON.parse(raw || '{}');
+        const entity = event.payload?.payment?.entity || {};
+        if (entity.order_id) store.updatePayment(entity.order_id,
+          { status: event.event === 'payment.captured' ? 'paid' : event.event, paymentId: entity.id });
+        json(res, 200, { ok: true });
+      } catch { json(res, 400, { error: 'bad webhook json' }); }
+    });
+    return; }
+  json(res, 404, { error: 'not found', routes: ['GET /api/health','POST /api/chat','POST /api/auth/register','POST /api/auth/login','GET /api/memory','GET /api/connectors','POST /api/agent/plan','GET /api/approvals','POST /api/payments/order','POST /api/image','GET /api/connectors/:id/start','GET /api/connectors/:id/callback','POST /api/agent/jobs','GET /api/agent/jobs/:id/proof','GET /api/payments/config','POST /api/payments/webhook','GET /api/me'] });
 });
 
 if (require.main === module) server.listen(PORT, () => console.log('Zevu backend listening on ' + PORT));
