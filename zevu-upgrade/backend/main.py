@@ -101,6 +101,10 @@ def _browse_intent(msg):
     m=re.sub(r"\s+"," ",m)
     if re.match(r"(what|why|how|who|when|where|which|explain|define|meaning|tell me about)\b",m): return None
     if u and (m==u.group(0).lower() or re.search(r"\b(open|browse|go|visit|launch|chupinchu)\b",m)): return u.group(0)
+    _pm=re.match(r"(?:play|search|find|watch)\s+(.+?)\s+(?:on|in|lo)\s+youtube\b.*$",m)
+    if _pm:
+        from urllib.parse import quote_plus as _qp2
+        return "https://www.youtube.com/results?search_query="+_qp2(_pm.group(1).strip())
     mm=re.match(r"(?:please\s+|just\s+)?(?:open|browse|go to|visit|launch|chupinchu)\s+(.+)$",m) or re.match(r"(.+?)\s+(?:open|browse)(?:\s+(?:chey|cheyyi|cheya|kavali|bro|yaa|ya|please|ippudu|now))*$",m)
     if not mm: return None
     target=re.sub(r"\b(bro|yaa|ya|please|pls|just|ippudu|now|ok|okay|chey|cheyyi|cheya|kavali|site|website|webpage|page|app|the|a|an|me|naaku|naku)\b"," ",mm.group(1))
@@ -109,6 +113,14 @@ def _browse_intent(msg):
     target=re.sub(r"\s+browser$","",target).strip() or "google"
     if target in ("task","tasks","chat","settings","goals","library","feed","ideas","connectors","tools","plans","home","main chat","side chat"): return None
     if target in _SITES: return _SITES[target]
+    from urllib.parse import quote_plus as _qp
+    for _s in sorted(_SITES, key=len, reverse=True):
+        if target.startswith(_s+" "):
+            _q=re.sub(r"^(and\s+)?(play|search|find|watch|listen to|open)\s+","",target[len(_s)+1:]).strip()
+            _q=re.sub(r"\s+(play|chey|cheyyi|kavali)$","",_q).strip()
+            if _s=="youtube": return "https://www.youtube.com/results?search_query="+_qp(_q or "songs")
+            if _s=="google": return "https://www.google.com/search?q="+_qp(_q)
+            return "https://www.google.com/search?q="+_qp(target)
     dom=target.replace(" ","")
     if re.fullmatch(r"[a-z0-9-]+(\.[a-z]{2,})+",dom): return "https://"+dom
     if re.fullmatch(r"[a-z0-9-]+",dom): return "https://www."+dom+".com"
