@@ -291,7 +291,7 @@ const OPEN_SITES={
 function parseCommand(raw){
   const text=String(raw||'').trim(); if(!text)return null;
   const q=text.toLowerCase().replace(/\blinked\s+in\b/g,'linkedin').replace(/\bwhats\s+app\b/g,'whatsapp')
-    .replace(/\b(opean|opan|opne|oppan|openn)\b/g,'open').replace(/\b(broswer|broser|bowser|brower)\b/g,'browser')
+    .replace(/\b(opean|opan|opne|oppan|openn)\b/g,'open').replace(/\b(broswer|broser|bowser|brower|browsery|browsry|brosery|browserr|browzer)\b/g,'browser')
     .replace(/\b(youtub|you\s*tube)\b/g,'youtube').replace(/\binsta\b/g,'instagram')
     .replace(/\bwww\./g,'').replace(/\b(youtube|google|linkedin|instagram|whatsapp|github|facebook|naukri|indeed|chatgpt|gemini|claude|gmail|x|twitter)\.(com|in|ai)\b/g,'$1')
     .replace(/[?.!]+$/,'').trim();

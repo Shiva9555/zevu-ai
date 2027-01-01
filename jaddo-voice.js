@@ -1,5 +1,5 @@
-/* Jaddo voice assistant — Siri-style wake orb, listen, speak, commands.
-   Tap the Jaddo orb (or say a command) -> listening overlay with live
+/* Sri voice assistant — Siri-style wake orb, listen, speak, commands.
+   Tap the Sri orb (or say a command) -> listening overlay with live
    transcript -> routes through the normal Zevu send path (open / apply /
    LinkedIn / questions) -> speaks the reply aloud. Approval rules stay:
    voice never submits/posts/sends by itself. */
@@ -7,7 +7,7 @@
   'use strict';
   function cleanCommand(t) {
     return String(t || '').trim()
-      .replace(/^(hey|hi|hello|ok|okay)?\s*(jaddo|jadoo|zevu)\b[,\s]*/i, '')
+      .replace(/^(hey|hi|hello|ok|okay)?\s*(sri|sree|shri|jaddo|jadoo|zevu)\b[,\s]*/i, '')
       .replace(/\s+/g, ' ').trim();
   }
   function speakText(t) {
@@ -20,7 +20,7 @@
     module.exports = { cleanCommand: cleanCommand, speakText: speakText };
     return;
   }
-  if (window.JaddoVoice) return;
+  if (window.SriVoice) return;
 
   var rec = null, listening = false, wakeOn = false, spokenFor = null, watchTimer = null;
   var css = document.createElement('style');
@@ -46,19 +46,19 @@
   document.head.appendChild(css);
 
   var orb = document.createElement('button');
-  orb.id = 'jvOrb'; orb.title = 'Talk to Jaddo'; orb.setAttribute('aria-label', 'Talk to Jaddo voice assistant');
-  orb.innerHTML = '<img src="jaddo-avatar.webp" alt="Jaddo">';
+  orb.id = 'jvOrb'; orb.title = 'Talk to Sri'; orb.setAttribute('aria-label', 'Talk to Sri voice assistant');
+  orb.innerHTML = '<img src="jaddo-avatar.webp" alt="Sri">';
   var panel = document.createElement('div');
-  panel.id = 'jvPanel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Jaddo voice assistant');
+  panel.id = 'jvPanel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Sri voice assistant');
   panel.innerHTML =
-    '<img id="jvAvatar" src="jaddo-avatar.webp" alt="Jaddo">' +
-    '<div id="jvState">Hey Siva, I\'m Jaddo</div>' +
+    '<img id="jvAvatar" src="jaddo-avatar.webp" alt="Sri">' +
+    '<div id="jvState">Hey Siva, I\'m Sri</div>' +
     '<p id="jvHint">Tap Listen, then say: “Open YouTube”, “Apply for a job TCS Data Scientist”, “LinkedIn message reply”, or ask anything.</p>' +
     '<div id="jvWave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>' +
     '<div id="jvTranscript"></div>' +
     '<div><button class="jvBtn main" id="jvListen">🎙 Listen</button>' +
     '<button class="jvBtn" id="jvStop">⏹ Stop</button>' +
-    '<button class="jvBtn" id="jvWake">“Hey Jaddo” wake: Off</button>' +
+    '<button class="jvBtn" id="jvWake">“Hey Sri” wake: Off</button>' +
     '<button class="jvBtn" id="jvClose">✕ Close</button></div>' +
     '<div style="margin-top:8px">' +
     ['Open YouTube', 'Apply for a job TCS Data Scientist', 'LinkedIn message reply', 'What is data science'].map(function (c) {
@@ -77,8 +77,8 @@
     speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(clean);
     u.lang = 'en-IN'; u.rate = 1;
-    u.onstart = function () { setState('speaking', 'Jaddo speaking…'); };
-    u.onend = u.onerror = function () { if (panel.classList.contains('open')) setState('', 'Hey Siva, I\'m Jaddo'); };
+    u.onstart = function () { setState('speaking', 'Sri speaking…'); };
+    u.onend = u.onerror = function () { if (panel.classList.contains('open')) setState('', 'Hey Siva, I\'m Sri'); };
     speechSynthesis.speak(u);
   }
 
@@ -100,7 +100,7 @@
     var text = cleanCommand(raw);
     if (!text) { setState('', 'Say it again bro'); return; }
     open(); trEl.textContent = '“' + text + '”';
-    setState('thinking', 'Jaddo working…');
+    setState('thinking', 'Sri working…');
     spokenFor = null;
     var input = document.querySelector('#input');
     if (!input) { speak('Chat box not found bro.'); return; }
@@ -156,7 +156,7 @@
     rec = new SR(); rec.lang = 'en-IN'; rec.interimResults = false; rec.continuous = false;
     rec.onresult = function (e) {
       var t = e.results[0][0].transcript || '';
-      if (/\b(jaddo|jadoo|zevu)\b/i.test(t)) { open(); command(t); }
+      if (/\b(sri|sree|shri|jaddo|jadoo|zevu)\b/i.test(t)) { open(); command(t); }
     };
     rec.onend = function () { listening = false; if (wakeOn) setTimeout(wakeListen, 600); };
     rec.onerror = function () { listening = false; if (wakeOn) setTimeout(wakeListen, 1500); };
@@ -167,7 +167,7 @@
   function stopRec() { if (rec) { try { rec.onend = null; rec.stop(); } catch (e) {} rec = null; } listening = false; }
   function stopAll() {
     wakeOn = false;
-    panel.querySelector('#jvWake').textContent = '“Hey Jaddo” wake: Off';
+    panel.querySelector('#jvWake').textContent = '“Hey Sri” wake: Off';
     stopRec(); clearInterval(watchTimer);
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     if (panel.classList.contains('open')) setState('', 'Stopped bro');
@@ -179,13 +179,14 @@
   panel.querySelector('#jvClose').addEventListener('click', close);
   panel.querySelector('#jvWake').addEventListener('click', function () {
     wakeOn = !wakeOn;
-    this.textContent = '“Hey Jaddo” wake: ' + (wakeOn ? 'On' : 'Off');
-    if (wakeOn) { setState('listening', 'Say “Hey Jaddo …”'); wakeListen(); }
+    this.textContent = '“Hey Sri” wake: ' + (wakeOn ? 'On' : 'Off');
+    if (wakeOn) { setState('listening', 'Say “Hey Sri …”'); wakeListen(); }
     else stopRec();
   });
   panel.querySelectorAll('.jvChip').forEach(function (c) {
     c.addEventListener('click', function () { command(c.dataset.cmd); });
   });
 
-  window.JaddoVoice = { open: open, close: close, listen: listen, speak: speak, stop: stopAll, command: command, cleanCommand: cleanCommand };
+  window.SriVoice = { open: open, close: close, listen: listen, speak: speak, stop: stopAll, command: command, cleanCommand: cleanCommand };
+  window.JaddoVoice = window.SriVoice; /* legacy alias */
 })();

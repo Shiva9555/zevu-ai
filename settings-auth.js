@@ -5,7 +5,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-let S=Object.assign({name:'Siva',theme:'dark',accent:'#2dd4bf',font:16,voice:'',rate:1,pitch:1.05,autoSpeak:false,micLang:'en-IN',enterSend:true,reduceMotion:false,model:'GPT',notifications:true},store.get('zevu_settings_v2',{}));
+let S=Object.assign({name:'Siva',theme:'dark',accent:'#2dd4bf',font:16,voice:'',rate:1,pitch:1.05,autoSpeak:false,micLang:'en-IN',assistant:'Sri',wakeWord:true,avatar:'pink',bg:'gemini',enterSend:true,reduceMotion:false,model:'GPT',notifications:true},store.get('zevu_settings_v2',{}));
 const saveS=()=>store.set('zevu_settings_v2',S);
 const users=()=>store.get('zevu_users_v1',{});
 const session=()=>store.get('zevu_session_v1',null);
@@ -134,13 +134,13 @@ function build(){
     ${row('📱','Devices','','devices')}
   </div>
   <div class="zs-sec"></div><div class="zs-group">
-    ${row('🔔','Notifications','','notifications')}
-    ${row('🖌️','Appearance','','appearance')}
-    ${row('🌐','Browser','','browser')}
-    ${row('🎙️','Voice and avatar','','voice')}
-    ${row('🔐','App lock','','applock')}
-    ${row('🤖','Set as default assistant','','defaultassistant')}
-    ${row('🏠','Add to home screen','','homescreen')}
+    ${row('🔔','Notifications','Jobs, reminders, replies','notifications')}
+    ${row('🖌️','Appearance','Theme, background, text size','appearance')}
+    ${row('🌐','Browser','Worker live · approval before submit','browser')}
+    ${row('🎙️','Voice and avatar','Sri · Hey Sri wake word','voice')}
+    ${row('🔐','App lock','PIN lock on this device','applock')}
+    ${row('🤖','Set as default assistant','Sri as your assistant','defaultassistant')}
+    ${row('🏠','Add to home screen','Install Zevu like an app','homescreen')}
   </div>
   <div class="zs-sec"></div><div class="zs-group">
     ${row('🎁','Redeem referral code','','redeem')}
@@ -182,25 +182,28 @@ function build(){
   P('devices').innerHTML=`<p class="zs-note">📱 This device · ${esc(navigator.platform||'Web')} · ${esc(navigator.userAgent.includes('Android')?'Android':navigator.userAgent.includes('iPhone')?'iPhone':'Browser')}<br>Chats and settings are saved on this device.</p>`;
   P('notifications').innerHTML=`<label>Daily jobs & reminders</label>${sw('zs-notif2',S.notifications!==false)}
     <p class="zs-note">Browser notification permission is asked separately by your browser.</p>
-    <button class="zs-btn ghost" id="zs-ask-notif">Enable browser notifications</button>`;
+    <button class="zs-btn ghost" id="zs-ask-notif">Enable browser notifications</button><button class="zs-btn ghost" id="zs-test-notif">Send test notification</button>`;
   P('appearance').innerHTML=`
     <label>Your name (Jaddo greeting)</label><input type="text" id="zs-setname" value="${esc(S.name)}">
     <label>Default model</label>${sel('zs-model',[['GPT','GPT'],['Claude','Claude'],['Gemini','Gemini'],['Llama','Llama']],S.model)}
     <label>Theme</label>${sel('zs-theme',[['dark','Dark'],['darker','Darker']],S.theme)}
     <label>Accent color</label>${sel('zs-accent',[['#2dd4bf','Teal'],['#f59e0b','Amber'],['#f472b6','Pink'],['#38bdf8','Sky'],['#a78bfa','Violet']],S.accent)}
     <label>Text size</label>${sel('zs-font',[['14','Small'],['16','Normal'],['18','Large'],['20','Extra large']],S.font)}
-    <label>Reduce motion</label>${sw('zs-motion',S.reduceMotion)}`;
-  P('browser').innerHTML=`<p class="zs-note">Jaddo browser agent: opens official sites, prepares posts/forms, and asks your approval before submit. Browser worker is live (zevu-browser-worker.onrender.com). Direct post/submit still needs your connected login/OAuth for each site — nothing is submitted without your approval.</p>`;
+    <label>Background</label>${sel('zs-bg',[['gemini','Gemini blue gradient'],['dark','Dark'],['violet','Violet glow']],S.bg)}<label>Reduce motion</label>${sw('zs-motion',S.reduceMotion)}`;
+  P('browser').innerHTML=`<button class="zs-btn" id="zs-open-browser">🌐 Open Browser panel</button><button class="zs-btn ghost" id="zs-test-health">Test backend</button><p class="zs-note" id="zs-health-msg"></p><p class="zs-note">Sri browser agent: opens official sites, prepares posts/forms, and asks your approval before submit. Browser worker is live (zevu-browser-worker.onrender.com). Direct post/submit still needs your connected login/OAuth for each site — nothing is submitted without your approval.</p>`;
   P('voice').innerHTML=`
-    <div style="display:flex;gap:12px;align-items:center"><img src="jaddo-avatar.webp?v=3" alt="Jaddo" style="width:56px;height:56px;border-radius:50%;object-fit:cover"><p class="zs-note">Jaddo avatar · pink assistant</p></div>
+    <div style="display:flex;gap:12px;align-items:center"><img src="jaddo-avatar.webp?v=3" alt="Jaddo" style="width:56px;height:56px;border-radius:50%;object-fit:cover"><p class="zs-note"><b>Sri</b> · your Zevu voice assistant<br>Say “Hey Sri, open YouTube”</p></div>
+    <label>Assistant name</label>${sel('zs-assistant',[['Sri','Sri (Hey Sri)'],['Jaddo','Jaddo (Hey Jaddo)']],S.assistant)}
+    <label>Avatar</label>${sel('zs-avatar',[['pink','Pink Sri avatar'],['spark','Zevu spark'],['initial','S initial']],S.avatar)}
+    <label>“Hey Sri” wake word</label>${sw('zs-wake',S.wakeWord!==false)}
     <label>Speaker voice</label>${sel('zs-voice',[['','Auto (Indian English first)']].concat(voices.map(v=>[v.name,v.name+' · '+v.lang])),S.voice)}
     <label>Speaking speed</label><input type="range" id="zs-rate" min="0.6" max="1.6" step="0.1" value="${S.rate}">
     <label>Voice pitch</label><input type="range" id="zs-pitch" min="0.6" max="1.6" step="0.05" value="${S.pitch}">
     <label>Auto-speak replies</label>${sw('zs-auto',S.autoSpeak)}
     <label>Mic language</label>${sel('zs-lang',[['en-IN','English (India)'],['en-US','English (US)'],['te-IN','Telugu'],['hi-IN','Hindi'],['ta-IN','Tamil'],['kn-IN','Kannada'],['ml-IN','Malayalam']],S.micLang)}
-    <div><button class="zs-btn ghost" id="zs-test-tts">🔊 Test speaker</button></div>`;
-  P('applock').innerHTML=`<p class="zs-note">App lock uses your device lock (fingerprint/PIN) in the mobile app. In this web version, sign out from Your account to lock Zevu on this device.</p>`;
-  P('defaultassistant').innerHTML=`<p class="zs-note">Android: Settings → Apps → Default apps → Digital assistant app → choose Zevu (available after Play Store app install). Web version cannot set this.</p>`;
+    <div><button class="zs-btn" id="zs-talk-sri">🎙 Talk to Sri</button><button class="zs-btn ghost" id="zs-test-tts">🔊 Test speaker</button></div>`;
+  P('applock').innerHTML=`<p class="zs-note">Set a 4-digit PIN for this device. Mobile app will use fingerprint/PIN.</p><label>New PIN</label><input type="password" id="zs-pin" inputmode="numeric" maxlength="4" placeholder="4 digits"><button class="zs-btn" id="zs-pin-save">Save PIN</button><p class="zs-note" id="zs-pin-msg">${store.get('zevu_pin_hash','')?'PIN is set ✓':'No PIN set yet'}</p>`;
+  P('defaultassistant').innerHTML=`<p class="zs-note">Sri is ready. Android: Settings → Apps → Default apps → Digital assistant app → Zevu (after Play Store install).</p><button class="zs-btn" id="zs-talk-sri2">🎙 Talk to Sri now</button>`;
   P('homescreen').innerHTML=`<p class="zs-note">Tap your browser menu (⋮) → <b>Add to Home screen / Install app</b>. Zevu icon will appear like an app.</p>
     <button class="zs-btn ghost" id="zs-install">🏠 Install Zevu</button>`;
   P('redeem').innerHTML=`<label>Referral code</label><input type="text" id="zs-redeem-code" placeholder="Enter code">
@@ -234,14 +237,14 @@ function build(){
     document.documentElement.style.setProperty('--j-accent',S.accent);
     document.body.classList.toggle('j-reduce',!!S.reduceMotion);}};
   bind('zs-setname','name');bind('zs-theme','theme');bind('zs-accent','accent');
-  bind('zs-font','font',Number);bind('zs-voice','voice');bind('zs-lang','micLang');
-  bind('zs-rate','rate',Number);bind('zs-pitch','pitch',Number);
+  bind('zs-font','font',Number);bind('zs-bg','bg');bind('zs-voice','voice');bind('zs-lang','micLang');
+  bind('zs-rate','rate',Number);bind('zs-assistant','assistant');bind('zs-avatar','avatar');bind('zs-pitch','pitch',Number);
   const mb=modal.querySelector('#zs-model');if(mb)mb.onchange=()=>{S.model=mb.value;saveS();
     $$('#modelLabel,#modelLabel2').forEach(e=>e.textContent=S.model);};
   const tog=(id,key)=>{const el=modal.querySelector('#'+id);if(el)el.onclick=e=>{e.stopPropagation();
     S[key]=!S[key];el.classList.toggle('on',S[key]);saveS();
     document.body.classList.toggle('j-reduce',!!S.reduceMotion);}};
-  tog('zs-motion','reduceMotion');tog('zs-auto','autoSpeak');tog('zs-enter','enterSend');tog('zs-notif','notifications');tog('zs-notif2','notifications');
+  tog('zs-motion','reduceMotion');tog('zs-wake','wakeWord');tog('zs-auto','autoSpeak');tog('zs-enter','enterSend');tog('zs-notif','notifications');tog('zs-notif2','notifications');
 
   const lo=modal.querySelector('#zs-logout');if(lo)lo.onclick=()=>{
     if(session()){store.del('zevu_session_v1');authMode='in';authMsg='Logged out. See you soon!';build();openPanel('account');syncProfile();}
@@ -261,12 +264,17 @@ function build(){
     else an.textContent='Notifications not supported here';};
   const tts=modal.querySelector('#zs-test-tts');if(tts)tts.onclick=()=>{
     if('speechSynthesis' in window){speechSynthesis.cancel();
-      speechSynthesis.speak(new SpeechSynthesisUtterance('Hello '+displayName()+'! I am Jaddo, your Zevu assistant.'));}};
+      speechSynthesis.speak(new SpeechSynthesisUtterance('Hello '+displayName()+'! I am Sri, your Zevu assistant. Say Hey Sri to talk to me.'));}};
   const ex=modal.querySelector('#zs-export');if(ex)ex.onclick=()=>{
     const u=URL.createObjectURL(new Blob([localStorage.getItem('zevu_chats_v2')||'[]'],{type:'application/json'}));
     const a=document.createElement('a');a.href=u;a.download='zevu-chats.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);};
   const cl=modal.querySelector('#zs-clear');if(cl)cl.onclick=()=>{localStorage.removeItem('zevu_chats_v2');build();openPanel('data');};
 
+  const ob=modal.querySelector('#zs-open-browser');if(ob)ob.onclick=()=>{close();if(window.ZevuBrowser)ZevuBrowser.open();};
+  const th=modal.querySelector('#zs-test-health');if(th)th.onclick=async()=>{const m=modal.querySelector('#zs-health-msg');m.textContent='Checking…';try{const r=await fetch('https://zevu-ai.onrender.com/api/health');const j=await r.json();m.textContent=j.ok?'Backend live ✓ Gemini '+(j.aiConfigured?'on':'off')+' · worker '+(j.browserWorkerConfigured?'live':'pending'):'Backend error';}catch(e){m.textContent='Backend waking… try again in 30s';}};
+  ['zs-talk-sri','zs-talk-sri2'].forEach(id=>{const b=modal.querySelector('#'+id);if(b)b.onclick=()=>{close();if(window.SriVoice){SriVoice.open();SriVoice.listen();}};});
+  const ps=modal.querySelector('#zs-pin-save');if(ps)ps.onclick=async()=>{const v=modal.querySelector('#zs-pin').value;const m=modal.querySelector('#zs-pin-msg');if(!/^\d{4}$/.test(v)){m.textContent='⚠️ Enter 4 digits';return;}store.set('zevu_pin_hash',await hashPw(v,'zevu-pin'));m.textContent='PIN saved ✓';};
+  const tn=modal.querySelector('#zs-test-notif');if(tn)tn.onclick=async()=>{if(!('Notification' in window)){tn.textContent='Not supported here';return;}const r=await Notification.requestPermission();if(r==='granted')new Notification('Zevu AI',{body:'Sri: notifications working ✓'});tn.textContent='Notifications: '+r;};
   /* auth wiring */
   const reopen=()=>{build();openPanel('account');syncProfile();};
   const ti=modal.querySelector('#zs-tab-in'),tu=modal.querySelector('#zs-tab-up');
