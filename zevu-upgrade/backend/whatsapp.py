@@ -19,7 +19,13 @@ from fastapi.responses import PlainTextResponse, JSONResponse
 _seen_ids = set()
 
 def _verify_token():
-    return os.getenv("WHATSAPP_VERIFY_TOKEN") or "zevu-ai-verify"
+    return (os.getenv("WHATSAPP_VERIFY_TOKEN") or "zevu-ai-verify").strip()
+
+def _token_ok(given):
+    # Forgiving match: Meta setup is typed by hand, so ignore surrounding
+    # spaces, case, and underscore-vs-dash slips. Still requires the token.
+    norm = lambda s: re.sub(r"[\s_]+", "-", str(s or "").strip().lower())
+    return hmac.compare_digest(norm(given), norm(_verify_token()))
 
 def _clean(text):
     text = re.sub(r"@@(VIDEO|AUDIO|PDF):[^@]+@@", "", str(text or ""))
@@ -49,12 +55,16 @@ def make_router(reply_fn):
     """reply_fn(user_id, message) -> awaitable dict/str (Zevu /chat logic)."""
     router = APIRouter()
 
+    # Both with and without trailing slash: a redirect on verify makes
+    # Meta report "verification failed", so never redirect here.
     @router.get("/webhooks/whatsapp")
+    @router.get("/webhooks/whatsapp/")
     def verify(request: Request):
         q = request.query_params
-        if q.get("hub.mode") == "subscribe" and hmac.compare_digest(
-                q.get("hub.verify_token") or "", _verify_token()):
-            return PlainTextResponse(q.get("hub.challenge") or "")
+        challenge = q.get("hub.challenge") or ""
+        if challenge and _token_ok(q.get("hub.verify_token")) and \
+                (q.get("hub.mode") or "subscribe") == "subscribe":
+            return PlainTextResponse(challenge)
         return PlainTextResponse("verification failed", status_code=403)
 
     async def _handle(payload):
@@ -85,6 +95,7 @@ def make_router(reply_fn):
                     await _send(sender, _clean(reply), pid)
 
     @router.post("/webhooks/whatsapp")
+    @router.post("/webhooks/whatsapp/")
     async def incoming(request: Request, background: BackgroundTasks):
         raw = await request.body()
         secret = os.getenv("WHATSAPP_APP_SECRET")
