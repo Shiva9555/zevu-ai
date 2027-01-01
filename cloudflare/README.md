@@ -25,6 +25,8 @@ wrangler login
 wrangler secret put GEMINI_API_KEY
 wrangler secret put ANTHROPIC_API_KEY
 wrangler secret put OPENAI_API_KEY
+wrangler secret put GOOGLE_CLIENT_ID
+wrangler secret put GOOGLE_CLIENT_SECRET
 wrangler deploy
 ```
 Wrangler prints your Worker URL, e.g. `https://zevu-ai-router.<you>.workers.dev`.
@@ -55,3 +57,10 @@ curl -N -X POST "<WORKER_URL>" -H "Origin: https://shiva9555.github.io" \
   -H "Content-Type: application/json" -H "Authorization: Bearer <OPTIONAL_TOKEN>" \
   -d '{"model":"gemini","messages":[{"role":"user","content":"Reply with one word: ready"}]}'
 ```
+
+## Google OAuth exchange
+`POST /oauth/google/exchange` with `{code, codeVerifier, redirectUri}`.
+Secret stays server-side; tokens are never returned to the browser.
+Optional KV binding `ZEVU_TOKENS` persists tokens server-side; without it the
+exchange succeeds but tokens are not stored. Live app currently exchanges via
+the Render backend (`/auth/google/exchange`); this route is the Worker option.

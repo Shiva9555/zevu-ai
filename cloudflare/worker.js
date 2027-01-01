@@ -1,5 +1,6 @@
 // Zevu AI multi-model router (Cloudflare Worker)
-// Keys live ONLY as Worker secrets: GEMINI_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY
+// Keys live ONLY as Worker secrets: GEMINI_API_KEY, ANTHROPIC_API_KEY, OPENAI_API_KEY,
+// GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET (OAuth exchange, never returned to browser)
 // Never put keys in GitHub Pages JS. See README.md in this folder.
 import {parseAllowedOrigins,buildCorsHeaders,enforceGuardrails} from "./worker-guard.js";
 
@@ -19,6 +20,10 @@ export default {
     try { body = await request.json(); }
     catch { return Response.json({ error: "Invalid JSON" }, { status: 400, headers: cors }); }
 
+    const pathname = new URL(request.url).pathname;
+    if (pathname === "/oauth/google/exchange") {
+      return exchangeGoogleCode(body, env, cors);
+    }
     const modelRoute = body.model || "zevu-spark";
     const messages = Array.isArray(body.messages) ? body.messages : [];
     if (messages.length > Number(env.MAX_MESSAGES || 30))
@@ -143,4 +148,39 @@ async function streamGemini(messages, systemPrompt, apiKey) {
     const parts = j.candidates?.[0]?.content?.parts || [];
     emit(parts.map((p) => p.text || "").join(""));
   }));
+}
+
+// POST /oauth/google/exchange {code, codeVerifier, redirectUri}
+// GOOGLE_CLIENT_SECRET stays server-side; tokens are NEVER returned to browser.
+// Optional: bind KV as ZEVU_TOKENS to persist tokens server-side for later use.
+async function exchangeGoogleCode(body, env, cors) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET)
+    return Response.json({ connected: false, configured: false, error: "Google OAuth not configured on Worker" }, { status: 503, headers: cors });
+  const code = body.code, verifier = body.codeVerifier || body.code_verifier;
+  const redirectUri = body.redirectUri || body.redirect_uri || "";
+  const allowedRedirects = new Set([
+    "https://shiva9555.github.io/zevu-ai/oauth-callback.html",
+    "http://localhost:5173/oauth-callback.html",
+    "http://127.0.0.1:5500/oauth-callback.html",
+  ]);
+  if (!code || !verifier) return Response.json({ connected: false, error: "Missing code or codeVerifier" }, { status: 400, headers: cors });
+  if (!allowedRedirects.has(redirectUri)) return Response.json({ connected: false, error: "Redirect URI not allowed" }, { status: 400, headers: cors });
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET,
+      redirect_uri: redirectUri, grant_type: "authorization_code", code_verifier: verifier,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.access_token)
+    return Response.json({ connected: false, error: "Google token exchange failed" }, { status: 502, headers: cors });
+  if (env.ZEVU_TOKENS) {
+    await env.ZEVU_TOKENS.put("google_tokens", JSON.stringify({
+      access_token: data.access_token, refresh_token: data.refresh_token || null,
+      scope: data.scope || "", expires_at: Date.now() + (data.expires_in || 3600) * 1000,
+    }));
+  }
+  return Response.json({ connected: true, stored: !!env.ZEVU_TOKENS }, { headers: cors });
 }

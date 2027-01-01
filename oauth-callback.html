@@ -27,7 +27,7 @@ a{color:#f59e0b} .muted{opacity:.75;font-size:14px;line-height:1.5}</style></hea
   body:JSON.stringify({code:code,code_verifier:saved.codeVerifier,redirect_uri:REDIRECT})})
  .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d}})})
  .then(function(x){
-   if(x.ok&&x.d&&x.d.connected){msg.textContent='✅ Google connected bro! Go back to Zevu AI.'}
+   if(x.ok&&x.d&&x.d.connected){try{localStorage.setItem('zevu_google_connected_v1','true')}catch(e){}msg.textContent='✅ Google connected bro! Redirecting to Zevu AI…';setTimeout(function(){location.replace('./')},900)}
    else fail('Google connect failed bro. '+(x.d&&x.d.detail?x.d.detail:'Check Render Google settings, then try again.'))
  })
  .catch(function(){fail('Backend slow/waking bro. Wait 30 seconds, then tap Connect Google again in Zevu.')});
