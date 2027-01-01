@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Zevu AI — Local SSE &amp; Flow Test</title>
+<style>
+  body{margin:0;background:#0e0e12;color:#f4f4f6;font-family:system-ui,sans-serif;display:grid;grid-template-columns:260px 1fr;height:100dvh}
+  aside{border-right:1px solid #262630;padding:14px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+  main{padding:18px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+  #chat-messages{flex:1;overflow-y:auto;display:grid;gap:10px;align-content:start}
+  .pills,.composer{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  button,input,select{background:#181820;color:#f4f4f6;border:1px solid #32323d;border-radius:8px;padding:8px 10px}
+  button{cursor:pointer}
+  .bubble{border:1px solid #2b2b35;background:#15151c;border-radius:12px;padding:12px;white-space:pre-wrap}
+  .badge{background:#f59e0b;color:#111;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:700}
+  .muted{opacity:.7;font-size:12px}
+  .task,.approval{border:1px solid #262630;border-radius:10px;padding:8px;font-size:13px}
+  @media(max-width:700px){body{grid-template-columns:1fr}aside{display:none}}
+</style>
+</head>
+<body>
+<aside>
+  <strong>Zevu Local Test</strong>
+  <a href="#goals" data-tab="goals" style="color:#f4f4f6">Goals <span id="goals-badge" class="badge" hidden>0</span></a>
+  <div data-tab="settings">Settings
+    <button type="button" id="open-approvals">Approvals Log</button>
+  </div>
+  <div class="muted">Google: <span data-google-status>Not connected</span></div>
+  <div>
+    <div class="muted">Tasks (zevu_tasks_v1)</div>
+    <div id="goals-tasks-list" data-goals-tasks></div>
+  </div>
+  <div id="approvals-panel" hidden>
+    <div class="muted">Approvals History (zevu_approvals_v1)</div>
+    <div id="approvals-list"></div>
+  </div>
+</aside>
+
+<main>
+  <div class="pills">
+    <button type="button" id="take-task">✓ Take Task</button>
+    <button type="button" data-approval="apply-job">💼 Apply Job</button>
+    <button type="button" data-approval="connect-google">G Connect Google</button>
+    <button type="button" data-approval="browse">🌐 Browse</button>
+  </div>
+  <div id="chat-messages" data-chat-feed>
+    <div class="bubble">Local mock test. Click ↑ to stream a mock Worker reply with a zevu-task block. The task must appear under Goals, with no raw JSON in the bubble.</div>
+  </div>
+  <form class="composer" id="zevu-test-form">
+    <select id="model" aria-label="Model">
+      <option value="zevu-spark">⚡ Zevu Spark</option>
+      <option value="gemini">Gemini</option>
+      <option value="claude">Claude</option>
+      <option value="chatgpt">ChatGPT</option>
+      <option value="muse-agent">Muse Agent</option>
+    </select>
+    <input id="prompt" type="text" placeholder="+ Message Zevu…" value="Save a task to test Worker SSE" style="flex:1" />
+    <button type="submit">↑</button>
+  </form>
+</main>
+
+<script>
+  window.ZEVU_WORKER_URL = "https://mock-worker.local/api/chat";
+  // No real client ID in this test page; Google connect stays approval-only here.
+  window.ZEVU_GOOGLE_CLIENT_ID = "";
+
+  const realFetch = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const url = typeof input === "string" ? input : input.url;
+    if (url !== window.ZEVU_WORKER_URL) return realFetch(input, init);
+    const chunks = [
+      'data: {"delta":"Mock SSE reply from "}\n\n',
+      'data: {"delta":"Zevu Worker.\\n\\n"}\n\n',
+      'data: {"delta":"```zevu-task\\n{\\"title\\":\\"Verify local SSE task\\",\\"priority\\":\\"High\\",\\"due\\":\\"2027-01-05\\"}\\n```"}\n\n',
+      "data: [DONE]\n\n"
+    ];
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      start(controller) {
+        let i = 0;
+        const timer = setInterval(() => {
+          if (i < chunks.length) controller.enqueue(encoder.encode(chunks[i++]));
+          else { clearInterval(timer); controller.close(); }
+        }, 120);
+      }
+    });
+    return new Response(stream, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+  };
+
+  const TASKS_KEY = "zevu_tasks_v1";
+  const APPROVALS_KEY = "zevu_approvals_v1";
+  const MODEL_KEY = "zevu_active_model_v1";
+  const read = (k) => { try { const v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
+  const esc = (s) => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+
+  function renderTasks() {
+    const tasks = read(TASKS_KEY);
+    const open = tasks.filter(t => !t.done).length;
+    const badge = document.getElementById("goals-badge");
+    badge.textContent = String(open); badge.hidden = open === 0;
+    document.getElementById("goals-tasks-list").innerHTML = tasks.length
+      ? tasks.map(t => `<div class="task"><label><input type="checkbox" data-task="${esc(t.id)}" ${t.done ? "checked" : ""}> ${esc(t.title)}</label><div class="muted">${esc(t.priority || "Medium")}${t.due ? " · " + esc(t.due) : ""} · ${esc(t.status || (t.done ? "Done" : "Pending"))}</div></div>`).join("")
+      : '<div class="muted">No tasks yet.</div>';
+  }
+  function addTask(task) {
+    const tasks = read(TASKS_KEY);
+    tasks.unshift({ id: "task_" + Date.now(), title: task.title, priority: task.priority || "Medium", due: task.due || "", done: false, status: "Pending", source: task.source || "local-test", createdAt: new Date().toISOString() });
+    localStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
+    renderTasks();
+  }
+  function renderApprovals() {
+    const rows = read(APPROVALS_KEY);
+    document.getElementById("approvals-list").innerHTML = rows.length
+      ? rows.map(r => `<div class="approval"><strong>${esc(r.type)}</strong> · ${esc(r.status)}<div>${esc(r.title || "")}</div><div class="muted">${esc(r.createdAt || "")}</div></div>`).join("")
+      : '<div class="muted">No approvals yet.</div>';
+  }
+  function addApproval(type) {
+    const titles = { "apply-job": "Queue Job Application Draft", "connect-google": "Authorize Google Workspace Access", "browse": "Fetch External Page Summary" };
+    const rows = read(APPROVALS_KEY);
+    const record = { id: "apr_" + Date.now(), type, status: "pending", title: titles[type] || type, createdAt: new Date().toISOString() };
+    rows.unshift(record);
+    localStorage.setItem(APPROVALS_KEY, JSON.stringify(rows));
+    renderApprovals();
+    const feed = document.getElementById("chat-messages");
+    const card = document.createElement("div");
+    card.className = "bubble";
+    card.innerHTML = `<strong>Approval Gate · ${esc(type)}</strong>\n${esc(record.title)}\n<button type="button" data-decide="approved">Approve</button> <button type="button" data-decide="cancelled">Cancel</button> <span class="muted">Pending review</span>`;
+    card.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-decide]"); if (!btn) return;
+      const all = read(APPROVALS_KEY).map(r => r.id === record.id ? { ...r, status: btn.dataset.decide } : r);
+      localStorage.setItem(APPROVALS_KEY, JSON.stringify(all));
+      card.querySelector("span").textContent = btn.dataset.decide;
+      card.querySelectorAll("button").forEach(b => b.remove());
+      renderApprovals();
+    });
+    feed.appendChild(card);
+  }
+
+  document.getElementById("take-task").addEventListener("click", () => {
+    const title = prompt("Task title", "Verify local SSE task");
+    if (title && title.trim()) addTask({ title: title.trim(), source: "take-task" });
+  });
+  document.querySelectorAll("[data-approval]").forEach(b => b.addEventListener("click", () => addApproval(b.dataset.approval)));
+  document.getElementById("open-approvals").addEventListener("click", () => {
+    const p = document.getElementById("approvals-panel");
+    p.hidden = !p.hidden; renderApprovals();
+  });
+  document.getElementById("goals-tasks-list").addEventListener("change", (e) => {
+    const id = e.target.dataset.task; if (!id) return;
+    const tasks = read(TASKS_KEY).map(t => t.id === id ? { ...t, done: e.target.checked, status: e.target.checked ? "Done" : "Pending" } : t);
+    localStorage.setItem(TASKS_KEY, JSON.stringify(tasks)); renderTasks();
+  });
+
+  const modelEl = document.getElementById("model");
+  modelEl.value = localStorage.getItem(MODEL_KEY) || "zevu-spark";
+  modelEl.addEventListener("change", () => localStorage.setItem(MODEL_KEY, modelEl.value));
+
+  document.getElementById("zevu-test-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const promptText = document.getElementById("prompt").value.trim();
+    if (!promptText) return;
+    const feed = document.getElementById("chat-messages");
+    const bubble = document.createElement("div");
+    bubble.className = "bubble"; bubble.textContent = "Thinking…";
+    feed.appendChild(bubble);
+    const res = await fetch(window.ZEVU_WORKER_URL, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: modelEl.value, messages: [{ role: "user", content: promptText }] })
+    });
+    const reader = res.body.getReader(); const decoder = new TextDecoder();
+    let buffer = "", full = "";
+    while (true) {
+      const { value, done } = await reader.read(); if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n"); buffer = lines.pop() || "";
+      for (const line of lines) {
+        if (!line.startsWith("data: ")) continue;
+        const raw = line.slice(6).trim(); if (raw === "[DONE]") continue;
+        try { const evt = JSON.parse(raw); if (evt.delta) { full += evt.delta; bubble.textContent = full.replace(/```zevu-task[\s\S]*$/i, "").trim(); } } catch {}
+      }
+    }
+    const match = full.match(/```zevu-task\s*([\s\S]*?)```/i);
+    bubble.textContent = full.replace(/```zevu-task[\s\S]*?```/i, "").trim();
+    if (match) { try { const t = JSON.parse(match[1].trim()); if (t.title) addTask({ ...t, source: "sse-tool" }); } catch {} }
+  });
+
+  renderTasks(); renderApprovals();
+</script>
+<script type="module" src="./zevu-boot.js"></script>
+</body>
+</html>
