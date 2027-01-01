@@ -29,6 +29,7 @@ def startup(): init_db()
 class ChatIn(BaseModel):
     user_id: str = "siva"
     message: str
+    history: list = []
 class ApproveIn(BaseModel):
     hash: str
 class JobIn(BaseModel):
@@ -174,10 +175,10 @@ async def _gemini_intent(msg):
         prompt=("Classify user intent. User may use simple English or Telugu-English mix (kavali, ravalli, chey, ivvu, repu, chupinchu). "
         "Reply ONLY JSON: {\"intent\":\"image|task|job|post|browse|chat\",\"subject\":\"\",\"platform\":\"linkedin\",\"company\":\"\",\"role\":\"Data Scientist Fresher\",\"url\":\"\"}. "
         "image=want picture of subject. task=reminder/todo. job=apply to company. post=social post. browse=open website. chat=normal question/talk. Message: "+msg)
-        async with httpx.AsyncClient(timeout=15) as c:
+        async with httpx.AsyncClient(timeout=8) as c:
             r=await c.post("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
                 headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"},
-                json={"model":"gemini-flash-latest","messages":[{"role":"user","content":prompt}],"temperature":0})
+                json={"model":"gemini-2.5-flash-lite","messages":[{"role":"user","content":prompt}],"temperature":0})
         if r.status_code!=200: return None
         t=r.json()["choices"][0]["message"]["content"]
         t=re.search(r"\{.*\}",t,re.S).group(0)
@@ -229,8 +230,11 @@ async def chat(data: ChatIn):
         reply = f"Here is your picture: {prompt}\n\n![{prompt}]({image_url})"
         save_chat(data.user_id, data.message, f"Image created: {prompt}")
         return {"reply": reply, "image_url": image_url, "provider": provider, "errors": []}
-    # Ambiguous small sentence: Gemini intent before normal chat. No generic help.
-    if len(data.message.split()) <= 10:
+    # Fast path: clear chat/explain/what/how -> direct AI, NO classifier.
+    _fast = bool(re.match(r"\s*(explain|what|why|how|who|when|where|which|tell me|define|meaning|difference|cheppu|vivaram|ardham)\b", m)) or m.strip() in ("explain","explain me","explain bro","cheppu")
+    _action_words = bool(re.search(r"\b(apply|post|open|browse|task|remind|pic|picture|image|photo|kavali|ravalli|ivvu|chupinchu|chey|pettu)\b", m))
+    # Classifier ONLY ambiguous action words, never clear chat.
+    if not _fast and _action_words and len(data.message.split()) <= 10:
         gi = await _gemini_intent(data.message)
         if gi and gi["intent"] == "image" and gi.get("subject"):
             image_url, provider = await _make_image(gi["subject"])
@@ -251,7 +255,13 @@ async def chat(data: ChatIn):
         if gi and gi["intent"] == "browse" and (gi.get("url") or gi.get("subject")):
             u = gi.get("url") or ("https://www."+gi["subject"].strip().lower().replace(" ","")+".com")
             return {"reply": f"Open here bro: {u}", "provider": "browse", "errors": []}
-    result = await route_chat(data.message, get_memory(data.user_id))
+    _hist = "\n".join(f"{h.get('role','user')}: {str(h.get('text',''))[:500]}" for h in (data.history or [])[-6:] if isinstance(h, dict))
+    _ctx = ("Previous chat:\n"+_hist+"\n") if _hist else ""
+    if m.strip().strip(".!?") in ("explain","explain me","explain bro","cheppu","vivaram cheppu"):
+        _msg = "Explain the previous topic/attachment in simple English, short. If no previous topic, ask what to explain in one line."
+    else:
+        _msg = data.message
+    result = await route_chat(_msg, (_ctx + get_memory(data.user_id)).strip())
     save_chat(data.user_id, data.message, result["reply"])
     return result
 

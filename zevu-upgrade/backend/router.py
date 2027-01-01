@@ -76,13 +76,8 @@ class MockProvider(Provider):
 class GeminiProvider(Provider):
     name = "gemini"
     # Current models first; env GEMINI_MODEL overrides the first choice.
-    models = (
-        "gemini-flash-latest",
-        "gemini-3.5-flash",
-        "gemini-2.5-flash",
-        "gemini-2.5-flash-lite",
-        "gemini-3.1-flash-lite",
-    )
+    # Fast path: flash-lite first, ONE fallback only. No retry chain.
+    models = ("gemini-2.5-flash-lite", "gemini-flash-latest")
     # OpenAI-compatible endpoint. New AQ.-style Gemini keys can 404 on the
     # native generateContent endpoint with x-goog-api-key; Bearer auth on
     # this endpoint works for both AQ. and older keys.
@@ -100,9 +95,9 @@ class GeminiProvider(Provider):
             models.append(env_model)
         models.extend(m for m in self.models if m not in models)
         last_code = "provider_error"
-        async with httpx.AsyncClient(timeout=30) as c:
-          for model in models:
-            for attempt in range(2):
+        async with httpx.AsyncClient(timeout=20) as c:
+          for model in models[:2]:
+            for attempt in range(1):
                 try:
                     r = await c.post(
                         self.base_url + "chat/completions",
@@ -146,7 +141,7 @@ class GeminiProvider(Provider):
 
 class ClaudeProvider(Provider):
     name = "claude"
-    models = ("claude-sonnet-5-5", "claude-sonnet-4-6")
+    models = ("claude-sonnet-4-6",)  # env ANTHROPIC_MODEL overrides
 
     async def complete(self, message, memory=""):
         key = os.getenv("ANTHROPIC_API_KEY")
@@ -160,9 +155,9 @@ class ClaudeProvider(Provider):
             models.append(env_model)
         models.extend(m for m in self.models if m not in models)
         last_code = "provider_error"
-        async with httpx.AsyncClient(timeout=30) as c:
-          for model in models:
-            for attempt in range(2):
+        async with httpx.AsyncClient(timeout=20) as c:
+          for model in models[:2]:
+            for attempt in range(1):
                 try:
                     r = await c.post(
                         "https://api.anthropic.com/v1/messages",
@@ -207,7 +202,7 @@ class OpenAIProvider(Provider):
             raise ProviderError("provider_unavailable")
         model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
         try:
-            async with httpx.AsyncClient(timeout=30) as c:
+            async with httpx.AsyncClient(timeout=20) as c:
                 r = await c.post(
                     "https://api.openai.com/v1/chat/completions",
                     headers={"Authorization": f"Bearer {key}"},
@@ -286,8 +281,15 @@ async def gemini_models_diagnostic() -> dict:
     return {"provider": "gemini", "ok": False, "models": [], "error": last_code}
 
 
+# Env (Render Environment only, never in code/chat):
+#   GEMINI_API_KEY, ANTHROPIC_API_KEY (Claude), OPENAI_API_KEY (OpenAI/GPT)
+#   PROVIDER_ORDER=gemini,claude,openai  (optional, this is default)
+# Muse model: no public API key available, so no Muse adapter can run.
 def default_providers():
-    return [GeminiProvider(), ClaudeProvider(), OpenAIProvider(), MusePlaceholder(), MockProvider()]
+    allp = {"gemini": GeminiProvider, "claude": ClaudeProvider, "openai": OpenAIProvider}
+    order = [x.strip().lower() for x in os.getenv("PROVIDER_ORDER", "gemini,claude,openai").split(",")]
+    providers = [allp[x]() for x in order if x in allp]
+    return providers + [MockProvider()]
 
 
 async def route_chat(message: str, memory: str = "", providers=None) -> dict:
