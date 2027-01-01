@@ -117,7 +117,7 @@ $('#clearRecents').onclick=()=>{chats=[];current=null;save();newChat()};
 const MODELS=[['GPT','Fastest everyday chat'],['Claude Sonnet 5','Writing & reasoning'],['Gemini Flash','Speed & multimodal'],['Qwen','Code & math'],['DeepSeek V4','Deep reasoning'],['GLM','Balanced & fast'],['Kimi','Long context'],['Sonar','Search-style answers'],['Grok','Witty & fast'],['Muse Spark','Creative']];let curModel='GPT';try{curModel=localStorage.getItem('zevu_model')||'GPT'}catch(e){}function renderModels(){$('#modelLabel').textContent=curModel;$('#modelLabel2').textContent=curModel;$('#modelMenu').innerHTML='<div class="hd">Choose model · fastest free routing ⚡</div>'+MODELS.map(m=>'<button data-model="'+m[0]+'">'+(m[0]===curModel?'✓ ':'✦ ')+m[0]+'<small>'+m[1]+'</small></button>').join('');$$('[data-model]').forEach(b=>b.onclick=()=>{curModel=b.dataset.model;try{localStorage.setItem('zevu_model',curModel);localStorage.setItem('zevu_route','openai-fast')}catch(e){}$('#modelMenu').classList.remove('open');renderModels()})}function toggleModels(e){e.stopPropagation();$('#modelMenu').classList.toggle('open')}$('#modelBtn').onclick=toggleModels;$('#modelBtn2').onclick=toggleModels;document.addEventListener('click',e=>{if(!e.target.closest('#modelMenu'))$('#modelMenu').classList.remove('open')});renderModels();renderHist();autoGrow();
 </script></body></html>
 
-<script src="jaddo.js?v=5"></script><script src="speed.js?v=7"></script>
+<script src="jaddo.js?v=5"></script><script src="speed.js?v=9"></script>
 
 
 <script src="agent.js?v=4"></script>
