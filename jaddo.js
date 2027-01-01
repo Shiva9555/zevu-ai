@@ -275,3 +275,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 /* Close helpers: host app uses .open class; PDF chip container may be hidden */
 document.addEventListener('click',function(e){var id=e.target&&e.target.id;if(['js-done','js-test-mic','js-conn','js-skills','js-art'].indexOf(id)>-1)setTimeout(function(){var o=document.querySelector('#settingsOverlay');if(o)o.classList.remove('open')},0);if(e.target.closest&&e.target.closest('#plusMenu'))setTimeout(function(){var m=document.querySelector('#plusMenu');if(m)m.classList.remove('open')},0)},true);
 new MutationObserver(function(){var a=document.querySelector('#atts');if(a&&a.querySelector('.j-chip'))a.style.display='flex'}).observe(document.body,{childList:true,subtree:true});
+
+/* Keep host app's #histCount alive after Settings rebuild */
+(function(){function fix(){if(!document.querySelector('#histCount')){var s=document.createElement('span');s.id='histCount';s.style.display='none';document.body.appendChild(s)}}fix();new MutationObserver(fix).observe(document.body,{childList:true,subtree:true})})();
