@@ -1,1 +1,67 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#7c3aed"><title>Zevu AI</title><link rel="manifest" href="data:application/manifest+json,{&quot;name&quot;:&quot;Zevu AI&quot;,&quot;short_name&quot;:&quot;Zevu&quot;,&quot;start_url&quot;:&quot;.&quot;,&quot;display&quot;:&quot;standalone&quot;,&quot;background_color&quot;:&quot;%237c3aed&quot;,&quot;theme_color&quot;:&quot;%237c3aed&quot;}"><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;min-height:100vh;background:linear-gradient(135deg,#ff8a00,#ff3d81 35%,#7c3aed 70%,#06b6d4);color:#fff;display:flex;flex-direction:column;align-items:center;padding:24px}header{text-align:center}h1{font-size:52px;margin:8px}.card{width:min(720px,100%);background:rgba(255,255,255,.96);color:#222;border-radius:24px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}#chat{height:320px;overflow:auto;display:flex;flex-direction:column;gap:10px}.msg{padding:12px 16px;border-radius:18px;max-width:85%}.bot{background:#ede9fe;align-self:flex-start}.me{background:linear-gradient(90deg,#ff3d81,#7c3aed);color:#fff;align-self:flex-end}form{display:flex;gap:10px;margin-top:14px}input{flex:1;padding:14px;border:2px solid #ddd;border-radius:14px;font-size:16px}button{border:0;border-radius:14px;padding:0 22px;background:linear-gradient(90deg,#ff8a00,#ff3d81);color:#fff;font-weight:700;cursor:pointer}footer{margin-top:20px;font-weight:700;letter-spacing:2px}a{color:#fff}</style></head><body><header><div style="font-size:56px">✨</div><h1>Zevu AI</h1><p>Your bright, friendly AI assistant — demo</p></header><main class="card"><div id="chat"><div class="msg bot">Hello! I am Zevu AI. Ask me anything in this demo.</div></div><form id="f"><input id="q" placeholder="Type a message..." autocomplete="off"><button>Send</button></form></main><footer>© KURUVA SIVA · <a href="privacy.html">Privacy</a></footer><script>const c=document.getElementById('chat'),q=document.getElementById('q');document.getElementById('f').onsubmit=e=>{e.preventDefault();if(!q.value.trim())return;let m=document.createElement('div');m.className='msg me';m.textContent=q.value;c.append(m);let r=document.createElement('div');r.className='msg bot';r.textContent='Thanks! This is a static Zevu AI demo, so replies are simulated locally in your browser.';setTimeout(()=>{c.append(r);c.scrollTop=c.scrollHeight},400);q.value='';c.scrollTop=c.scrollHeight};</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7c3aed">
+<title>Zevu AI</title>
+<link rel="manifest" href='data:application/manifest+json,{"name":"Zevu AI","short_name":"Zevu","start_url":".","display":"standalone","background_color":"#7c3aed","theme_color":"#7c3aed"}'>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;min-height:100vh;background:linear-gradient(135deg,#ff8a00,#ff3d81 35%,#7c3aed 70%,#06b6d4);color:#fff;display:flex;flex-direction:column;align-items:center;padding:24px}header{text-align:center}h1{font-size:52px;margin:8px}.card{width:min(720px,100%);background:rgba(255,255,255,.96);color:#222;border-radius:24px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}#chat{height:340px;overflow:auto;display:flex;flex-direction:column;gap:10px}.msg{padding:12px 16px;border-radius:18px;max-width:85%;white-space:pre-wrap;line-height:1.45}.bot{background:#ede9fe;align-self:flex-start}.me{background:linear-gradient(90deg,#ff3d81,#7c3aed);color:#fff;align-self:flex-end}form{display:flex;gap:10px;margin-top:14px}input{flex:1;padding:14px;border-radius:14px;border:2px solid #ddd;font-size:16px}button{border:0;border-radius:14px;padding:0 22px;background:linear-gradient(90deg,#ff8a00,#ff3d81);color:#fff;font-weight:700;cursor:pointer}button:disabled{opacity:.6}footer{margin-top:20px;font-weight:700;letter-spacing:2px}a{color:#fff}
+</style>
+</head>
+<body>
+<header><div style="font-size:56px">✨</div><h1>Zevu AI</h1><p>Your bright, friendly AI assistant — free demo, no API key needed</p></header>
+<main class="card">
+<div id="chat"><div class="msg bot">Hello! I am Zevu AI. Ask me anything — for example, “what is data science?”</div></div>
+<form id="f"><input id="q" placeholder="Type a message…" autocomplete="off"><button id="send">Send</button></form>
+</main>
+<footer>© KURUVA SIVA · <a href="privacy.html">Privacy</a></footer>
+<script>
+const c=document.getElementById('chat'),q=document.getElementById('q'),send=document.getElementById('send');
+function add(text,cls){const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;c.append(d);c.scrollTop=c.scrollHeight;return d;}
+// Local smart fallback: used only if the free API is unreachable/rate-limited. No secret key is stored in this page.
+function fallback(text){
+  const t=text.toLowerCase();
+  const topics=[
+    ['data science','Data science is the field of extracting useful insights from data. It combines statistics, programming (often Python), data cleaning, visualization, and machine learning to answer questions and support decisions.'],
+    ['machine learning','Machine learning is a branch of AI where computers learn patterns from examples instead of following only hand-written rules, then use those patterns to predict or classify new data.'],
+    ['artificial intelligence','Artificial intelligence (AI) is software that performs tasks that usually need human intelligence, such as understanding language, recognizing images, reasoning, and generating text.'],
+    ['python','Python is a beginner-friendly programming language widely used for web apps, automation, data science, and AI. Start with variables, loops, functions, then libraries like pandas.'],
+    ['html','HTML is the markup language that structures web pages with elements like headings, paragraphs, links, images, and forms.'],
+    ['javascript','JavaScript is the programming language of the web browser. It makes pages interactive and can fetch data from APIs, as this chat does.'],
+    ['hello','Hello! I am Zevu AI. Ask me about data science, AI, Python, or anything else.'],
+    ['who are you','I am Zevu AI, a friendly demo assistant created by KURUVA SIVA.']
+  ];
+  for(const [key,answer] of topics){if(t.includes(key))return answer;}
+  if(t.includes(' ai')||t.startsWith('ai'))return topics[2][1];
+  return 'The free AI service is busy right now, so I could not fetch a live answer. Please try again in a moment — or ask me about data science, machine learning, AI, Python, HTML, or JavaScript.';
+}
+async function askAI(question){
+  // Pollinations text API: free, anonymous, no API key required (unlike OpenRouter,
+  // whose free models still need a Bearer API key that must never be exposed in client code).
+  const prompt='You are Zevu AI, a bright and friendly assistant. Answer clearly and concisely. User: '+question;
+  const url='https://text.pollinations.ai/'+encodeURIComponent(prompt)+'?model=openai&referrer=zevu-ai';
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),30000);
+  try{
+    const res=await fetch(url,{signal:controller.signal});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const text=(await res.text()).trim();
+    if(!text)throw new Error('Empty reply');
+    return text;
+  }finally{clearTimeout(timer);}
+}
+document.getElementById('f').onsubmit=async e=>{
+  e.preventDefault();
+  const question=q.value.trim();
+  if(!question)return;
+  add(question,'me');q.value='';send.disabled=true;
+  const waiting=add('Zevu is thinking…','bot');
+  try{waiting.textContent=await askAI(question);}
+  catch(err){waiting.textContent=fallback(question);}
+  send.disabled=false;c.scrollTop=c.scrollHeight;q.focus();
+};
+</script>
+</body>
+</html>
