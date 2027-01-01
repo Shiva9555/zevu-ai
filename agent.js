@@ -302,6 +302,12 @@ function parseCommand(raw){
   q=q.replace(/^(hey\s+)?(sri|sree|shri|jaddo|zevu)[,\s]+/,'')
      .replace(/^((yesterday|today|now|please|pls|bro|yaa|anna|ok|okay|yes|directly|direct\s+ga|ippudu|ippude)[,\s]+)+/,'')
      .replace(/\s+(yesterday|today|now|bro|yaa|please|pls|ippudu)$/,'').trim();
+  // Artifact create/open direct (screenshot: "Open and improve this
+  // artifact: Landing page" -> "artifact is missing"): build + preview it.
+  const artM=q.match(/^(?:open(?:\s+and\s+improve)?|improve|show|create|make|build|generate)\s+(?:this\s+|the\s+|a\s+|an\s+)?artifact\s*:?\s*(.+)$/)
+    ||q.match(/^(?:create|make|build|generate|open|show|improve)\s+(?:a\s+|an\s+|the\s+)?(landing page|to-do app|todo app|study notes|poster idea)(?:\s+artifact)?(?:\s+(?:for|about)\s+(.+))?$/)
+    ||q.match(/^(landing page|to-do app|todo app|study notes|poster idea)(?:\s+artifact)?(?:\s+(?:create|open|chey|kavali))?$/);
+  if(artM){const name=titleCase((artM[1]||'Landing page').trim());return {kind:'artifact',name,topic:(artM[2]||'').trim()};}
   // Strict: normal questions always go to chat, never create a draft card.
   if(/^(explain|what|how|why|when|where|who|which|describe|define|tell me|meaning|difference|complete sense)\b/.test(q))return null;
   // LinkedIn reply/message — explicit command only
@@ -430,6 +436,52 @@ function createPdf(topic,autoDownload){
   if(window.zevuProof)window.zevuProof('pdf_created',topic||'Zevu AI Notes',name);
   return {url,name,blob};
 }
+/* ---- Artifact create/open: real HTML preview, open + download ---- */
+function artifactHtml(name,variant){
+  const n=String(name||'Landing page'),v=(variant||0)%3;
+  const grads=['linear-gradient(135deg,#0b1026,#1d4ed8 55%,#06b6d4)','linear-gradient(135deg,#1e1b4b,#7c3aed 55%,#ec4899)','linear-gradient(135deg,#022c22,#059669 55%,#84cc16)'];
+  const heads=['Your AI assistant that does the work','Hey Sri — tasks done, drafts ready','Chat. Create. Apply. All in one place'];
+  const base='*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Arial,sans-serif;color:#fff;background:'+grads[v]+';min-height:100vh}'
+    +'main{max-width:960px;margin:auto;padding:48px 22px}h1{font-size:clamp(32px,6vw,58px);line-height:1.05;margin:14px 0}p{font-size:18px;opacity:.92;line-height:1.6}'
+    +'.pill{display:inline-block;background:rgba(255,255,255,.16);padding:7px 14px;border-radius:999px;font-weight:700}'
+    +'.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;margin:30px 0}.card{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25);border-radius:18px;padding:20px}'
+    +'a.btn{display:inline-block;background:#fff;color:#111827;font-weight:800;padding:14px 24px;border-radius:999px;text-decoration:none;margin:8px 8px 0 0}'
+    +'input{padding:13px;border-radius:12px;border:0;width:min(420px,80%)}li{margin:10px 0;font-size:18px}footer{opacity:.85;margin-top:36px}';
+  let body='';
+  if(/to-?do/i.test(n)){
+    body='<span class="pill">✦ Zevu Artifact</span><h1>To-do app</h1><p>Add tasks, tap to complete. Saved in your browser.</p>'
+      +'<input id="t" placeholder="New task…"> <a class="btn" href="#" id="add">Add</a><ul id="list"></ul>'
+      +'<script>var k="zevu_todo",a=[];try{a=JSON.parse(localStorage.getItem(k)||"[]")}catch(e){}'
+      +'function r(){document.getElementById("list").innerHTML=a.map(function(x,i){return "<li data-i=\\""+i+"\\" style=\\"cursor:pointer;text-decoration:"+(x.d?"line-through":"none")+"\\">"+(x.d?"✅ ":"⬜ ")+x.t.replace(/</g,"&lt;")+"</li>"}).join("");localStorage.setItem(k,JSON.stringify(a))}'
+      +'document.getElementById("add").onclick=function(e){e.preventDefault();var v=document.getElementById("t").value.trim();if(v){a.push({t:v,d:false});document.getElementById("t").value="";r()}};'
+      +'document.getElementById("list").onclick=function(e){var i=e.target.dataset.i;if(i!==undefined){a[i].d=!a[i].d;r()}};r();<\/script>';
+  }else if(/study|notes/i.test(n)){
+    body='<span class="pill">📄 Zevu Artifact</span><h1>Study notes</h1><p>Data Science quick revision by KURUVA SIVA.</p><div class="grid">'
+      +[['Python','Pandas, NumPy, Matplotlib, Scikit-learn'],['SQL','SELECT, JOIN, GROUP BY, window functions'],['ML','Regression, Random Forest, XGBoost, evaluation'],['GenAI','Prompts, RAG, agents, MCP tools']].map(c=>'<div class="card"><h3>'+c[0]+'</h3><p>'+c[1]+'</p></div>').join('')
+      +'</div><a class="btn" href="https://shiva9555.github.io/zevu-ai/">Open Zevu AI</a>';
+  }else if(/poster/i.test(n)){
+    body='<span class="pill">🎨 Zevu Artifact</span><h1>Zevu AI</h1><p>'+heads[v]+'</p><p>Voice “Hey Sri” · Jobs apply drafts · PDF create · Browser panel</p>'
+      +'<a class="btn" href="https://shiva9555.github.io/zevu-ai/">Try Zevu AI — ₹199/month</a>';
+  }else{
+    body='<span class="pill">✦ Zevu AI · by KURUVA SIVA</span><h1>'+heads[v]+'</h1>'
+      +'<p>Zevu AI chats, creates PDFs and landing pages, drafts LinkedIn replies and job applications, and opens Gmail, YouTube and LinkedIn directly — with your approval before anything is submitted.</p>'
+      +'<a class="btn" href="https://shiva9555.github.io/zevu-ai/">Start free</a><a class="btn" href="#pricing">See pricing</a>'
+      +'<div class="grid">'+[['🎙 Hey Sri','Voice assistant — speak, Zevu replies aloud'],['💼 Job apply','TCS, Infosys drafts + official careers links'],['📄 PDF create','Notes and resume PDFs, instant download'],['🌐 Browser','Open sites and check Gmail directly']].map(c=>'<div class="card"><h3>'+c[0]+'</h3><p>'+c[1]+'</p></div>').join('')+'</div>'
+      +'<h2 id="pricing">Pricing</h2><p>₹199/month · ₹499/3 months · ₹899/6 months · ₹1,499/year</p>';
+  }
+  return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    +'<title>'+esc(n)+' — Zevu AI</title><style>'+base+'</style></head><body><main>'+body
+    +'<footer>Created by Zevu AI · KURUVA SIVA · <a style="color:#fff" href="https://shiva9555.github.io/kuruva-siva/">Portfolio</a></footer></main></body></html>';
+}
+function createArtifact(name,variant){
+  const html=artifactHtml(name,variant);
+  const blob=new Blob([html],{type:'text/html'});
+  const url=URL.createObjectURL(blob);
+  const file=String(name||'artifact').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()+'-zevu.html';
+  try{const all=JSON.parse(localStorage.getItem('zevu_artifacts')||'[]');all.unshift({name,html:html.slice(0,20000),t:Date.now()});localStorage.setItem('zevu_artifacts',JSON.stringify(all.slice(0,20)));}catch(e){}
+  if(window.zevuProof)window.zevuProof('artifact_created',name,file);
+  return {url,file,html,blob};
+}
 function runCommand(text){
   const cmd=parseCommand(text); if(!cmd)return false;
   text=String(text).replace(/^(\[[^\]]*\]\s*)+/,'').trim();
@@ -442,6 +494,7 @@ function runCommand(text){
     const msg=cmd.kind==='open' ? 'Opening '+cmd.platform+' bro ✓'
       : cmd.kind==='browser' ? 'Browser panel open chesthunna bro ✓'
       : cmd.kind==='pdf' ? 'PDF create chesina bro ✓ Download avuthundi — '+cmd.topic
+      : cmd.kind==='artifact' ? 'Artifact ready bro ✓ '+cmd.name+' — preview kinda undi, Open / Download / Improve chey.'
       : cmd.kind==='job'
       ? 'Your '+(cmd.company?cmd.company+' ':'')+(cmd.role?cmd.role+' ':'')+'application draft is below — review it, then approve to open the official careers page.'
       : 'Your '+cmd.platform+' draft is below — copy it, or approve to open '+cmd.platform+'.';
@@ -461,6 +514,26 @@ function runCommand(text){
     toast('PDF downloaded: '+made.name);
     return true;
   }
+  if(cmd.kind==='artifact'){
+    let variant=0;
+    const ans=msgs&&msgs.querySelector('.row:last-child .ans');
+    const render=()=>{
+      const made=createArtifact(cmd.name,variant);
+      if(!ans)return;
+      ans.querySelectorAll('.zevu-artifact').forEach(x=>x.remove());
+      const box=document.createElement('div');box.className='zevu-artifact';box.style.marginTop='10px';
+      const frame=document.createElement('iframe');frame.title=cmd.name+' preview';frame.setAttribute('sandbox','allow-scripts');
+      frame.srcdoc=made.html;frame.style.cssText='width:100%;height:420px;border:1px solid rgba(255,255,255,.25);border-radius:16px;background:#0b1026';
+      const bar=document.createElement('div');bar.style.marginTop='8px';
+      bar.innerHTML='<a href="'+made.url+'" target="_blank" rel="noopener" style="color:#7dd3fc;font-weight:700">Open artifact →</a>'
+        +' &nbsp; <a href="'+made.url+'" download="'+esc(made.file)+'" style="color:#7dd3fc;font-weight:700">⬇ Download HTML</a>'
+        +' &nbsp; <button type="button" class="zevu-improve" style="background:none;border:0;color:#7dd3fc;font-weight:700;cursor:pointer;padding:0">✦ Improve design</button>';
+      bar.querySelector('.zevu-improve').onclick=()=>{variant++;render();toast('Improved design v'+(variant+1));};
+      box.appendChild(frame);box.appendChild(bar);ans.appendChild(box);box.scrollIntoView({behavior:'smooth',block:'end'});
+    };
+    render();toast('Artifact ready: '+cmd.name);
+    return true;
+  }
   agentAction(cmd.kind,cmd);
   return true;
 }
@@ -477,7 +550,7 @@ document.addEventListener('keydown',e=>{
 function init(){homePolish();connectors();voice();}
 new MutationObserver(()=>init()).observe(document.body,{childList:true,subtree:true});
 init();watchAnswer();
-window.ZevuAgent={agentAction,fixSQL,fixJava,careersUrl,parseCommand,runCommand,createPdf,makePdfBlob,pdfLines,connectors:EXTRA.map(x=>x[2])};
+window.ZevuAgent={agentAction,fixSQL,fixJava,careersUrl,parseCommand,runCommand,createPdf,makePdfBlob,pdfLines,createArtifact,artifactHtml,connectors:EXTRA.map(x=>x[2])};
 })();
 
 /* Voice override: speed.js intercepts #mic first, so replace it with our own button.

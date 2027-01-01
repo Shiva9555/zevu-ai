@@ -49,7 +49,7 @@
 </section>
 <section class="msgs" id="msgs"></section>
 <section class="view" id="view-projects"><h2>Projects</h2><p class="sub">Organize chats, files and instructions in one place.</p><div class="grid" id="projectGrid"></div></section>
-<section class="view" id="view-code"><h2>Code</h2><p class="sub">Ask Zevu to write, fix or explain code — replies stream instantly.</p><div class="codebox">// Zevu Code\nfunction greet(name) {\n  return `Hello, ${name}! Welcome to Zevu AI.`;\n}\n\nconsole.log(greet('Siva'));</div><div class="cards" style="margin-top:14px"><button class="card" data-q="Write Python code to reverse a string"><b>Python snippet</b><span>Reverse a string</span></button><button class="card" data-q="Write HTML code for a landing page"><b>HTML page</b><span>Landing page starter</span></button></div></section>
+<section class="view" id="view-code"><h2>Code</h2><p class="sub">Ask Zevu to write, fix or explain code — replies stream instantly.</p><div class="codebox">// Zevu Code\nfunction greet(name) {\n  return `Hello, ${name}! Welcome to Zevu AI.`;\n}\n\nconsole.log(greet('Siva'));</div><div class="cards" style="margin-top:14px"><button class="card" data-q="Write Python code to reverse a string"><b>Python snippet</b><span>Reverse a string</span></button><button class="card" data-q="Create landing page artifact"><b>HTML page</b><span>Landing page starter</span></button></div></section>
 <section class="view" id="view-artifacts"><h2>Artifacts</h2><p class="sub">Documents, code and creations from your chats.</p><div class="grid" id="artifactGrid"></div></section>
 </div></div>
 </main></div>
@@ -123,7 +123,7 @@ if(s.includes('thank'))return "Anytime! 🙌 What shall we do next?";
 return "**Task teeskunna bro ✓** Direct ga cheppu, nenu work start chestha:\n\n- **Apply:** “Apply for a job TCS Data Scientist”\n- **LinkedIn:** “LinkedIn message reply” / “LinkedIn post about Zevu AI”\n- **Mail:** “Mail reply draft”\n- **Open:** “open youtube” / “open browser”\n- **Search:** “search AI jobs Hyderabad”\n- **Any task:** “take a task: …”\n\nDraft ready chesi nee approval tarvata official site open chestha — submit/post nee approval lekunda cheyyanu."}
 const ZEVU_BACKEND='https://zevu-ai.onrender.com';
 function setStatus(t){const e=$('#jaddoStatusText');if(e)e.textContent=t}
-function stripAns(t){t=String(t||'').trim();if(window.__zevuStripLeak)t=window.__zevuStripLeak(t);return /ai service ippudu busy|free limit|45 seconds|can'?t open a (web )?browser|cannot (open a (web )?browser|check your (gmail|mail|email|inbox))|don'?t have access to your personal accounts/i.test(t)?'':t}
+function stripAns(t){t=String(t||'').trim();if(window.__zevuStripLeak)t=window.__zevuStripLeak(t);return /ai service ippudu busy|free limit|45 seconds|can'?t open a (web )?browser|cannot (open a (web )?browser|check your (gmail|mail|email|inbox))|don'?t have access to your personal accounts|artifact is missing|paste the current text/i.test(t)?'':t}
 function cacheGet(q){try{const c=JSON.parse(localStorage.getItem('zevu_cache_v3')||'{}');const v=c[q.toLowerCase().trim()];return v&&Date.now()-v.t<600000?stripAns(v.a):''}catch(e){return ''}}
 function cacheSet(q,a){a=stripAns(a);if(!a)return;try{const c=JSON.parse(localStorage.getItem('zevu_cache_v3')||'{}');c[q.toLowerCase().trim()]={a,t:Date.now()};const k=Object.keys(c);if(k.length>50)delete c[k[0]];localStorage.setItem('zevu_cache_v3',JSON.stringify(c))}catch(e){}}
 async function pollinationsChat(text){try{const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),12000);const res=await fetch('https://text.pollinations.ai/'+encodeURIComponent('You are Zevu AI, a fast helpful assistant by KURUVA SIVA. Reply short and direct, plain text, no markdown headings. User: '+text)+'?model=openai-fast',{signal:ctl.signal});clearTimeout(timer);if(!res.ok)return '';const t=stripAns(await res.text());return t}catch(e){return ''}}
@@ -141,7 +141,7 @@ $('#mic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRec
 $('#projectGrid').innerHTML=projects.map(p=>'<button class="tile" data-proj="'+esc(p[1])+'"><span class="ic">'+p[0]+'</span><b>'+esc(p[1])+'</b><span>'+esc(p[2])+'</span></button>').join('');
 $$('[data-proj]').forEach(b=>b.onclick=()=>send('Help me with my project: '+b.dataset.proj));
 $('#artifactGrid').innerHTML=artifacts.map(a=>'<button class="tile" data-art="'+esc(a[1])+'"><span class="ic">'+a[0]+'</span><b>'+esc(a[1])+'</b><span>'+esc(a[2])+'</span></button>').join('');
-$$('[data-art]').forEach(b=>b.onclick=()=>send('Open and improve this artifact: '+b.dataset.art));
+$$('[data-art]').forEach(b=>b.onclick=()=>{const t='Open and improve this artifact: '+b.dataset.art;if(window.ZevuAgent&&window.ZevuAgent.runCommand(t))return;send(t)});
 $('#openSettings').onclick=()=>{$('#settingsOverlay').classList.add('open');renderHist()};$('#closeSettings').onclick=()=>$('#settingsOverlay').classList.remove('open');$('#settingsOverlay').addEventListener('click',e=>{if(e.target.id==='settingsOverlay')e.target.classList.remove('open')});
 $('#setTheme').onchange=e=>{document.body.style.background=e.target.value==='darker'?'#0d0d0d':'#212121';document.querySelector('.main').style.background=document.body.style.background};
 $('#setEnter').onclick=e=>{enterSend=!enterSend;e.currentTarget.classList.toggle('on',enterSend)};
@@ -152,7 +152,7 @@ const MODELS=[['Zevu Spark','⚡ Free · fastest everyday chat'],['Zevu Pro','�
 <script src="jaddo.js?v=3"></script><script src="speed.js?v=10"></script>
 
 
-<script src="agent.js?v=16"></script>
+<script src="agent.js?v=17"></script>
 
 <script src="orbit.js?v=3"></script><script src="fix.js?v=3"></script>
 
