@@ -52,15 +52,47 @@ async def diagnostic_models():
     # Safe: model names + generic error code only. Never key or raw errors.
     return await gemini_models_diagnostic()
 
+
+# Simple + Telugu-English mix understanding. Few words are enough.
+# Examples: "just create a mango"->image, "mango anta ravalli"->image (mango should come),
+# "mango kavali"->image, "repu apply chey"->task tomorrow, "TCS ki apply chey"->job draft,
+# "linkedin post chey AI"->post draft, "open youtube"/URL->browse, else chat.
+_FILLER = r"(bro|yaa|ya|please|pls|just|ippudu|now|ok|okay)"
+_TELUGU_WANT = r"(anta\s+)?(ravalli|ravali|kavali|ivvu|chupinchu|chey|cheyyi|cheya)"
+_NOT_IMAGE = r"(task|todo|reminder|job|post|email|mail|code|app|website|resume|letter|plan|list|note)"
+
+def _clean_subj(x):
+    x = re.sub(r"\b"+_FILLER+r"\b", " ", x.strip().lower())
+    x = re.sub(r"\b(a|an|the|me|naaku|naku)\b", " ", x)
+    return re.sub(r"\s+", " ", x).strip(" .!?")
+
+def _post_intent(msg):
+    m = msg.lower()
+    if not re.search(r"\b(post|linkedin|instagram|facebook|threads|tweet)\b", m): return None
+    if not re.search(r"\b(create|make|write|post|chey|cheyyi|pettu|share)\b", m): return None
+    platform = next((x for x in ("linkedin","instagram","facebook","threads","youtube") if x in m), "linkedin")
+    topic = _clean_subj(re.sub(r"\b(create|make|write|post|chey|cheyyi|pettu|share|linkedin|instagram|facebook|threads|youtube|on|about)\b"," ",m))
+    return platform, topic or "Data Science and AI learning"
+
+def _browse_intent(msg):
+    u = re.search(r"https?://[^\s]+", msg)
+    if u: return u.group(0)
+    m = re.match(r"\s*(open|browse|chupinchu)\s+(\w[\w.-]*)\s*(site|website)?\s*"+_FILLER+r"?\s*$", msg.lower())
+    if m and m.group(2) not in ("task","job","post","chat"): return m.group(2)
+    return None
+
 def _task_intent(msg):
     m = msg.strip().lower()
-    return bool(re.match(r"(make|create|add|set)\s+(a\s+)?(task|todo|reminder)\b", m)
-                or re.match(r"(remind me|todo)\b", m))
+    if re.match(r"(make|create|add|set)\s+(a\s+)?(task|todo|reminder)\b", m): return True
+    if re.match(r"(remind me|todo)\b", m) or "gurthu chey" in m or "task add" in m: return True
+    # "repu apply chey" / "apply jobs tomorrow": short + tomorrow word = task
+    return bool(re.search(r"\b(repu|tomorrow)\b", m) and len(m.split()) <= 7
+                and re.search(r"\b(apply|call|send|chey|cheyyi|study|practice)\b", m))
 
 def _save_task(user_id, msg):
     title = re.sub(r"^\s*(make|create|add|set)\s+(a\s+)?(task|todo|reminder)\s*[:\-]?\s*", "", msg.strip(), flags=re.I)
     title = re.sub(r"^\s*remind me(\s+to)?\s*", "", title, flags=re.I).strip() or msg.strip()
-    due = str(date.today() + timedelta(days=1)) if "tomorrow" in msg.lower() else str(date.today())
+    due = str(date.today() + timedelta(days=1)) if re.search(r"\b(tomorrow|repu)\b", msg.lower()) else str(date.today())
     if goal_store is not None:
         return goal_store.add_task(user_id, title, due)
     import uuid
@@ -72,15 +104,26 @@ def _job_draft_intent(m):
     # Only explicit application draft / apply to a named company or role.
     if re.search(r"(draft|prepare|make|create).{0,30}(job application|application draft)", m):
         return True
-    return bool(re.search(r"\bapply\s+(to|for|at)\s+[a-z0-9]", m)
-                and not re.search(r"\bapply\s+(to|for|at)\s+(data science |ai |ml )?(jobs?|roles?)\b", m))
+    if re.search(r"\bapply\s+(to|for|at)\s+[a-z0-9]", m) and not re.search(r"\bapply\s+(to|for|at)\s+(data science |ai |ml )?(jobs?|roles?)\b", m):
+        return True
+    return bool(re.search(r"\b[a-z][a-z0-9]+\s+ki\s+apply\b", m) or re.match(r"\s*apply\s+(?!jobs?\b|chey\b)[a-z][a-z0-9]+\s*(chey|bro|yaa)?\s*$", m))
 
 
 def _image_prompt(msg):
-    m=re.search(r"\b(create|generate|draw|make|paint)\b.*\b(picture|image|photo|drawing|art)\b\s*(of|on|for)?\s*(.*)",msg,re.I|re.S)
-    if not m: return None
-    subj=(m.group(4) or "").strip(" .!yaa") or "a beautiful scene"
-    return subj
+    m = msg.strip().lower()
+    x = re.search(r"\b(create|generate|draw|make|paint|show|give|chupinchu)\b.*\b(picture|image|photo|drawing|art)\b\s*(of|on|for)?\s*(.*)", m, re.S)
+    if x: return _clean_subj(x.group(4)) or "a beautiful scene"
+    x = re.match(r"(.+?)\s+(picture|image|photo)\s*(ivvu|chey|kavali)?\s*$", m)
+    if x and not re.search(_NOT_IMAGE, x.group(1)): return _clean_subj(x.group(1))
+    # "mango anta ravalli" / "mango kavali" / "mango chupinchu": subject + Telugu want word
+    x = re.match(r"(.+?)\s+"+_TELUGU_WANT+r"\s*"+_FILLER+r"?\s*$", m)
+    if x and len(x.group(1).split()) <= 4 and not re.search(_NOT_IMAGE, x.group(1)):
+        return _clean_subj(x.group(1)) or None
+    # "just create a mango" / "draw cat": short create/show + subject = picture
+    x = re.match(r"(just\s+|please\s+)?(create|make|draw|generate|show|give me)\s+(.+)$", m)
+    if x and len(m.split()) <= 6 and not re.search(_NOT_IMAGE, x.group(3)):
+        return _clean_subj(x.group(3)) or None
+    return None
 
 async def _gemini_image(prompt):
     key=os.getenv("GEMINI_API_KEY")
@@ -123,6 +166,20 @@ async def chat(data: ChatIn):
         draft = store.create("send_email", {"to":"hr@example.com","subject":"Application — Kuruva Siva",
             "body":"Respected Sir/Madam, I am Kuruva Siva, Aspiring Data Scientist. Please find my resume attached. Thank you."})
         return {"reply":"I made an email draft. Please check and approve — nothing is sent yet.","draft":draft,"provider":"guardrail"}
+    post = _post_intent(data.message)
+    if post:
+        draft = social.make_post_draft(data.user_id, post[0], post[1])
+        return {"reply": f"I made a {post[0]} post draft. Please check and approve — nothing is posted yet.", "draft": draft, "provider": "guardrail"}
+    browse_target = _browse_intent(data.message)
+    if browse_target and browse_target.startswith("http"):
+        from browser_tool import fetch_page
+        try:
+            page = fetch_page(browse_target)
+            return {"reply": f"{page.get('title','Page')}\n\n{page.get('summary','')}", "provider": "browse", "errors": []}
+        except Exception:
+            return {"reply": "Sorry bro, that page did not open. Check the link and try again.", "provider": "browse", "errors": []}
+    if browse_target:
+        return {"reply": f"Open here bro: https://www.{browse_target}.com", "provider": "browse", "errors": []}
     if _job_draft_intent(m):
         draft = jobs.make_application_draft(data.user_id, "Example Company", "Data Scientist Fresher")
         return {"reply":"I prepared a job application draft. Approve only if company and role are correct.","draft":draft,"provider":"guardrail"}
