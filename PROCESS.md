@@ -40,3 +40,10 @@ keys + store money matrame kavali — code tho ravu, fake ga cheppamu.
 - Browser worker live: https://zevu-browser-worker.onrender.com
 - Honest direct limit: Zevu does not post/send/submit itself until each site login/OAuth is connected (LinkedIn keys paste pending, WhatsApp QR pending, Gmail/Instagram OAuth pending). No fake submit.
 - Publish: Play $25 one-time, Apple $99/year, signed build + closed testing pending.
+
+## v2.2 Task Loop (Srinivas architecture)
+- POST /v1/tasks + POST /v1/tasks/:id/approve + GET /v1/tasks/:id (backend/tasks.js)
+- Tiers 0 local / 1 read / 2 draft / 3 commit (approval-gated), steps, draft_preview + sha256 confirmation_hash, idempotent approve (replay returns committed record, never double-sends)
+- Model router ordered fallback + telemetry (provider_used/model_used/fallback_used/attempts): Gemini live first (env key), Claude/ChatGPT when keys added, honest local template fallback. No fake Muse API.
+- needs_connector keeps draft ready to copy; approve blocked until connected. Commit = approved+recorded, submitted:false, open official site.
+- Frontend approval card (zevu-v2.js): status, model/fallback, attempts, hash, Approve/Cancel. Chip: Task loop apply TCS.
