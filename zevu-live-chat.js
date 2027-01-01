@@ -1,4 +1,4 @@
-// Zevu live backend + action bar v7. No secrets.
+// Zevu live backend + action bar v8. No secrets.
 (function(){
 var API='https://zevu-ai-backend.onrender.com';window.ZEVU_LIVE_BACKEND=API;
 window.zevuLiveChat=async function(m){var c=new AbortController(),t=setTimeout(function(){c.abort()},45000);try{var r=await fetch(API+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:'siva',message:String(m||'')}),signal:c.signal});var d=await r.json().catch(function(){return{}});if(!r.ok||d.provider==='mock')return'';var t=String(d.reply||'').trim();if(d.image_url&&t.indexOf(d.image_url)<0)t+='\n\n![image]('+d.image_url+')';return t}catch(e){return''}finally{clearTimeout(t)}};
