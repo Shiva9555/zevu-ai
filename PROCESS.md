@@ -16,7 +16,7 @@ keys + store money matrame kavali — code tho ravu, fake ga cheppamu.
 | 2. Backend | Auth, memory, Supabase DB adapter, approvals, proof, delete account | ✅ 100% | SUPABASE keys (permanent DB) |
 | 3. AI | Gemini live, Claude/ChatGPT routing + connect-key UI | ✅ 100% | Claude/ChatGPT keys optional |
 | 4. Voice/Image | Mic, speak reply, image create/download | ✅ 100% | — |
-| 5. Browser Agent | Drafts, approval, official open, proof log + browser-worker service code | ✅ 100% | Deploy worker + BROWSER_WORKER_URL/TOKEN |
+| 5. Browser Agent | Drafts, approval, official open, proof log + browser-worker service code | ✅ 100% | Worker live default URL; optional token |
 | 6. Connectors | OAuth start/callback/state/encrypted tokens: Gmail, Drive, Calendar, Instagram, LinkedIn, WhatsApp, GitHub | ✅ 100% | OAuth app keys |
 | 7. MCP Tools | 14 tools | ✅ 100% | — |
 | 8. Approval | Submit mundu user ok | ✅ 100% | — |
@@ -29,7 +29,14 @@ keys + store money matrame kavali — code tho ravu, fake ga cheppamu.
 ## Live blockers (Siva action / money only)
 1. OAuth app keys + CONNECTOR_STATE_SECRET + TOKEN_ENCRYPTION_KEY (Render env)
 2. Razorpay keys + webhook secret (Render env)
-3. Browser worker deploy → BROWSER_WORKER_URL + BROWSER_WORKER_TOKEN
+3. Browser worker live (zevu-browser-worker.onrender.com default) — optional WORKER_TOKEN/BROWSER_WORKER_TOKEN pair for security; logged-in profile for direct submit
 4. Supabase URL/service key (permanent DB)
 5. Play Console $25 one-time, Apple Developer $99/year, signed AAB/IPA
 6. Optional: CLAUDE_API_KEY / OPENAI_API_KEY
+
+## Zevu AI v2.1 (2027-01-01)
+- Trending animated gradient background, Muse-format layout, v2.1 live-status badge (Gemini/worker/connectors from /health).
+- Chat commands open direct drafts: job apply, LinkedIn post/reply, mail reply (Gmail), Instagram, WhatsApp — approval then official site opens.
+- Browser worker live: https://zevu-browser-worker.onrender.com
+- Honest direct limit: Zevu does not post/send/submit itself until each site login/OAuth is connected (LinkedIn keys paste pending, WhatsApp QR pending, Gmail/Instagram OAuth pending). No fake submit.
+- Publish: Play $25 one-time, Apple $99/year, signed build + closed testing pending.

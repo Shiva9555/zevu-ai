@@ -190,7 +190,7 @@ function build(){
     <label>Accent color</label>${sel('zs-accent',[['#2dd4bf','Teal'],['#f59e0b','Amber'],['#f472b6','Pink'],['#38bdf8','Sky'],['#a78bfa','Violet']],S.accent)}
     <label>Text size</label>${sel('zs-font',[['14','Small'],['16','Normal'],['18','Large'],['20','Extra large']],S.font)}
     <label>Reduce motion</label>${sw('zs-motion',S.reduceMotion)}`;
-  P('browser').innerHTML=`<p class="zs-note">Jaddo browser agent: opens official sites, prepares posts/forms, and asks your approval before submit. Real browser actions need the Zevu backend worker (pending) — nothing is submitted without you.</p>`;
+  P('browser').innerHTML=`<p class="zs-note">Jaddo browser agent: opens official sites, prepares posts/forms, and asks your approval before submit. Browser worker is live (zevu-browser-worker.onrender.com). Direct post/submit still needs your connected login/OAuth for each site — nothing is submitted without your approval.</p>`;
   P('voice').innerHTML=`
     <div style="display:flex;gap:12px;align-items:center"><img src="jaddo-avatar.webp?v=3" alt="Jaddo" style="width:56px;height:56px;border-radius:50%;object-fit:cover"><p class="zs-note">Jaddo avatar · pink assistant</p></div>
     <label>Speaker voice</label>${sel('zs-voice',[['','Auto (Indian English first)']].concat(voices.map(v=>[v.name,v.name+' · '+v.lang])),S.voice)}

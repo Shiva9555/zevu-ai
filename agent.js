@@ -138,7 +138,7 @@ function agentAction(kind,opts={}){
   }
   if(kind==='post'){
     const m=modal(opts.title||'Draft a post','Zevu saves the draft on this device so you can review and post it yourself.',
-     '<label>Platform</label><select id="z-plat"><option>LinkedIn</option><option>Instagram</option><option>WhatsApp</option></select><label>Topic</label><input id="z-topic" placeholder="What is the post about?"><label>Draft</label><textarea id="z-body" rows="5" placeholder="Write or generate your post…"></textarea>',
+     '<label>Platform</label><select id="z-plat"><option>LinkedIn</option><option>Instagram</option><option>WhatsApp</option><option>Gmail</option></select><label>Topic</label><input id="z-topic" placeholder="What is the post about?"><label>Draft</label><textarea id="z-body" rows="5" placeholder="Write or generate your post…"></textarea>',
      m=>{const plat=m.querySelector('#z-plat').value,topic=m.querySelector('#z-topic').value.trim();let body=m.querySelector('#z-body').value.trim();
        if(!body&&topic)body='Excited to share: '+topic+' 🚀\n\nLearning, building, and growing one step at a time.\n\n#BuildInPublic #ZevuAI';
        if(!body)return toast('Add a topic or write the draft first.');
@@ -147,7 +147,7 @@ function agentAction(kind,opts={}){
        showOut(m,'✅ '+plat+' draft saved for your review.\n\n'+body);
        const row=m.querySelector('.zevu-row');row.querySelectorAll('.post-action').forEach(x=>x.remove());const c=document.createElement('button');c.className='ghost post-action';c.textContent='Copy draft';
        c.onclick=()=>navigator.clipboard?.writeText(body).then(()=>toast('Draft copied.'));row.appendChild(c);
-       const dest=plat==='LinkedIn'?'https://www.linkedin.com/feed/':plat==='Instagram'?'https://www.instagram.com/':'https://web.whatsapp.com/';
+       const dest=plat==='LinkedIn'?'https://www.linkedin.com/feed/':plat==='Instagram'?'https://www.instagram.com/':plat==='Gmail'?'https://mail.google.com/':'https://web.whatsapp.com/';
        const ap=document.createElement('button');ap.className='post-action';ap.textContent='Approve & open '+plat+' (official)';
        ap.onclick=()=>{navigator.clipboard?.writeText(body);window.zevuProof&&window.zevuProof('post_approved',plat+' draft approved; opened official site, user posts manually',dest);toast('Approved. Draft copied — paste and post on '+plat+' yourself.');window.open(dest,'_blank','noopener');};
        row.appendChild(ap);window.zevuProof&&window.zevuProof('post_draft',plat+' draft saved for approval',dest);},opts.saveLabel||'Save draft');
@@ -280,6 +280,18 @@ function parseCommand(raw){
   if(/linkedin/.test(q)&&/(reply|message|dm|respond)/.test(q)&&!/(post|caption)/.test(q)){
     return {kind:'post',title:'LinkedIn message reply',platform:'LinkedIn',topic:'Message reply',autoDraft:true,saveLabel:'Save reply draft',
       body:'Hi, thank you for reaching out. I am Kuruva Siva, an AI/ML Engineer and Data Scientist, and an immediate joiner. I am interested in the opportunity. Please share the next steps.\n\nPortfolio: https://shiva9555.github.io/kuruva-siva/'};
+  }
+  // Mail reply / email draft
+  if(/\b(mail|email|gmail)\b/.test(q)&&/(reply|draft|write|send|respond)/.test(q)){
+    return {kind:'post',title:'Mail reply draft',platform:'Gmail',topic:'Email reply',autoDraft:true,saveLabel:'Save mail draft',
+      body:'Hello,\n\nThank you for your email. I am Kuruva Siva, an AI/ML Engineer and Data Scientist, and an immediate joiner. I appreciate the opportunity and I am available for the next steps. Please let me know a suitable time.\n\nBest regards,\nKuruva Siva\nPortfolio: https://shiva9555.github.io/kuruva-siva/'};
+  }
+  // Instagram / WhatsApp message or post
+  if(/(instagram|whatsapp)/.test(q)&&/(post|caption|message|reply|draft|content)/.test(q)){
+    const platform=/instagram/.test(q)?'Instagram':'WhatsApp';
+    let topic=(text.match(/\b(?:about|on|for)\s+(.+)$/i)||[])[1]||'';
+    topic=topic.replace(/\b(on\s+)?(instagram|whatsapp)\b/ig,'').trim();
+    return {kind:'post',title:platform+' draft',platform,topic:topic||'Zevu AI update',autoDraft:true};
   }
   // LinkedIn / generic post
   if((/linkedin/.test(q)&&/(post|caption|content)/.test(q))||/^(draft|write|create)\s+(a\s+)?post\b/.test(q)||/^post\s+(on\s+)?(linkedin|instagram|whatsapp)\b/.test(q)){
