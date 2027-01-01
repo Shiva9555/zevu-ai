@@ -65,3 +65,9 @@ All code files present locally, tests 23/23 pass. Upload these to GitHub:
 - Step 9 Payment: backend/payments.js, zevu-steps.js
 - Shared: backend/store.js, backend/db.js, backend/package.json, package.json, PROCESS.md, backend/tests/zevu.test.js
 Live blockers unchanged: connector OAuth keys (LinkedIn env save/deploy), Razorpay keys, worker token/logged-in profile. No fake direct submit/post/send.
+
+## v3.1 Muse-like task handling (2027-01-01)
+- New zevu-task.js task router: "muse ai directly take a task..." -> task menu card with direct actions; "take a task: X" / "directly do X" -> agent command or task-loop card (plan -> draft -> approval -> official -> proof, auto-started); "search X" opens Google results; "remind me X" saved locally; platform actions (send resume...) -> task loop. Questions still chat.
+- Busy error removed everywhere: speed.js failures return empty, index retries backend 30s (Render wake), final fallback is a useful task-actions answer, answers.js taskHelp local answer. Backend error text no longer shown.
+- Badge v3.1, cache-bust speed/answers v8, zevu-v2 v5, zevu-task v1. Tests 27/27.
+- Honest limit unchanged: direct submit/post/send needs connector OAuth keys + approval; drafts + official open + proof working.

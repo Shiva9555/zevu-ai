@@ -136,7 +136,7 @@ if(s.indexOf('poem')>-1&&s.indexOf('moon')>-1)return 'The silver moon climbs sof
 return null;}
 function clean(t){t=(t||'').trim();if(!t||/^</.test(t)||/^404/.test(t))return null;if(/"success":false|"error":|free limit|45 seconds/i.test(t))return null;return t;}
 function xhr(u){return new Promise(function(res,rej){var x=new XMLHttpRequest();x.open('GET',u,true);x.timeout=30000;x.onload=function(){x.status>=200&&x.status<300?res(x.responseText):rej(new Error(x.status));};x.onerror=x.ontimeout=function(){rej(new Error('net'));};x.send(null);});}
-function ask(p){var user=p.split(/\nUser:\s*/).pop().trim().slice(0,500);var loc=local(user);if(loc)return Promise.resolve(loc);var short=('You are Zevu AI. Answer accurately and completely. Correct native script for translations. Complete code for coding. Context:'+p.slice(-700).slice(0,300)+' Question: '+user).slice(0,850);var url='https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai-fast';function once(){return xhr(url).then(function(t){var c=clean(t);if(!c)throw new Error('limit');return c;});}return once().catch(function(){return new Promise(function(r){setTimeout(r,46000);}).then(once);}).catch(function(){return 'Sorry bro, AI service ippudu busy undi. Okka nimisham wait chesi malli try chey.';});}
+function ask(p){var user=p.split(/\nUser:\s*/).pop().trim().slice(0,500);var loc=local(user);if(loc)return Promise.resolve(loc);var short=('You are Zevu AI. Answer accurately and completely. Correct native script for translations. Complete code for coding. Context:'+p.slice(-700).slice(0,300)+' Question: '+user).slice(0,850);var url='https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai-fast';function once(){return xhr(url).then(function(t){var c=clean(t);if(!c)throw new Error('limit');return c;});}return once().catch(function(){return new Promise(function(r){setTimeout(r,46000);}).then(once);}).catch(function(){return '';});}
 window.fetch=function(u,o){var s=String(u&&u.url||u||'');if(s.indexOf('text.pollinations.ai/')>-1){var p='';try{p=decodeURIComponent(s.split('text.pollinations.ai/')[1].split('?')[0]);}catch(e){p=s;}return ask(p).then(function(t){return new Response(t,{status:200,headers:{'Content-Type':'text/plain'}});});}return prev(u,o);};})();
 
 /* Fix v6 URGENT fast reply: hard 8s cap, NO 46s wait/retry, cache, instant local.
@@ -156,7 +156,7 @@ function ask(p){var user=p.split(/\nUser:\s*/).pop().trim().slice(0,500);
   .then(function(a){window.__zevuLastMs=Math.round(performance.now()-t0);console.info('[Zevu] reply in '+window.__zevuLastMs+'ms');
    try{var c2=JSON.parse(localStorage.getItem(key)||'{}');c2[ck]={a:a,t:Date.now()};localStorage.setItem(key,JSON.stringify(c2));}catch(e){}
    return a;})
-  .catch(function(){return 'Sorry bro, AI service ippudu busy undi. Retry button tap chey, leda question short ga cheppu.';});}
+  .catch(function(){return '';});}
 window.fetch=function(u,o){var s=String(u&&u.url||u||'');if(s.indexOf('text.pollinations.ai/')>-1){var p='';try{p=decodeURIComponent(s.split('text.pollinations.ai/')[1].split('?')[0]);}catch(e){p=s;}return ask(p).then(function(t){return new Response(t,{status:200,headers:{'Content-Type':'text/plain'}});});}return prev(u,o);};})();
 
 /* Fix v7: alternate model/endpoint retry within 12s, strip prompt leak,
@@ -196,7 +196,7 @@ function ask(p){
    return a;
  }).catch(function(){
    if(window.__zevuLocalAnswer){var l2=window.__zevuLocalAnswer(user);if(l2)return l2;}
-   return 'Sorry bro, AI service ippudu busy undi. Retry button tap chey, leda question short ga cheppu.';
+   return ''; /* empty -> index retries backend, then useful local task answer; never busy */
  });
 }
 window.fetch=function(u,o){var s=String(u&&u.url||u||'');if(s.indexOf('text.pollinations.ai/')>-1){var p='';try{p=decodeURIComponent(s.split('text.pollinations.ai/')[1].split('?')[0]);}catch(e){p=s;}return ask(p).then(function(t){return new Response(t,{status:200,headers:{'Content-Type':'text/plain'}});});}return prev(u,o);};})();
