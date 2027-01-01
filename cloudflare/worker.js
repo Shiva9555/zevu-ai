@@ -129,7 +129,7 @@ async function streamGemini(messages, systemPrompt, apiKey) {
   if (!apiKey) throw new Error("GEMINI_API_KEY secret not set");
   // OpenAI-compatible endpoint + Bearer auth: works with new AQ-style keys
   // (native generateContent + x-goog-api-key 404s with those keys).
-  const models = ["gemini-3-flash-preview", "gemini-2.5-flash", "gemini-flash-latest"];
+  const models = ["gemini-3-flash-preview", "gemini-2.5-flash", "gemini-flash-latest", "gemini-2.5-flash-lite", "gemini-3.1-flash-lite"];
   let lastStatus = 0;
   for (const model of models) {
     const res = await fetch(
@@ -146,8 +146,7 @@ async function streamGemini(messages, systemPrompt, apiKey) {
     if (res.ok) {
       return toSseStream((emit) => readSse(res, (j) => emit(j.choices?.[0]?.delta?.content)));
     }
-    lastStatus = res.status;
-    if (res.status !== 404 && res.status !== 429) break;
+    lastStatus = res.status; // try next model on any failure (404/429/5xx/auth differs per model)
   }
   throw new Error(`Gemini ${lastStatus}`);
 }
