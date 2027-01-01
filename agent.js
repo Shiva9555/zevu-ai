@@ -258,3 +258,33 @@ window.ZevuAgent={agentAction,fixSQL,fixJava,connectors:EXTRA.map(x=>x[2])};
     try{rec.start();}catch(e){mic.textContent='🎤';}
   });
 })();
+
+/* Connectors patch: add Instagram, LinkedIn, WhatsApp, Zomato, Swiggy in jaddo.js row format. */
+(function(){
+  var EXTRA=[['instagram','📸','Instagram','Draft captions and review posts before publishing'],
+   ['linkedin','💼','LinkedIn','Draft posts and job applications for your review'],
+   ['whatsapp','💬','WhatsApp','Draft messages you can review before sending'],
+   ['zomato','🍽️','Zomato','Find restaurants and prepare an order for approval'],
+   ['swiggy','🛵','Swiggy','Find food and prepare an order for approval']];
+  function add(){
+    document.querySelectorAll('.j-modal').forEach(function(m){
+      if(!/Connectors/.test(m.textContent)||m.dataset.agentConn2)return;
+      var rows=m.querySelectorAll('.j-row'); if(!rows.length)return;
+      m.dataset.agentConn2='1';
+      var state={}; try{state=JSON.parse(localStorage.getItem('zevu_connectors')||'{}')}catch(e){}
+      EXTRA.forEach(function(x){
+        if(m.textContent.indexOf(x[2])>-1)return;
+        var row=document.createElement('div'); row.className='j-row';
+        row.innerHTML='<span class="ic">'+x[1]+'</span><div class="grow"><b>'+x[2]+'</b><small>'+x[3]+'. Sign-in is asked only when you use it.</small></div>';
+        var sw=document.createElement('button'); sw.className='j-switch'+(state[x[0]]?' on':'');
+        sw.setAttribute('aria-label','Toggle '+x[2]); sw.dataset.sw=x[0];
+        sw.onclick=function(){ var s={}; try{s=JSON.parse(localStorage.getItem('zevu_connectors')||'{}')}catch(e){}
+          s[x[0]]=!s[x[0]]; localStorage.setItem('zevu_connectors',JSON.stringify(s)); sw.classList.toggle('on',!!s[x[0]]); };
+        row.appendChild(sw);
+        var done=[].find.call(m.querySelectorAll('button'),function(b){return b.textContent.trim()==='Done'});
+        if(done)done.before(row); else m.appendChild(row);
+      });
+    });
+  }
+  new MutationObserver(add).observe(document.body,{childList:true,subtree:true}); add();
+})();
