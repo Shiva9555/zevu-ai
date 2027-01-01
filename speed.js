@@ -13,11 +13,11 @@ var st=document.createElement('style');st.textContent='.ava,.mark{background:lin
 function instant(){var s=document.querySelector('#setSpeed');if(s&&s.value!=='instant'){s.value='instant';s.dispatchEvent(new Event('change',{bubbles:true}));}}
 document.addEventListener('DOMContentLoaded',instant);instant();
 /* --- Parallel race of free no-key APIs, fastest valid answer wins --- */
-function clean(t){t=(t||'').trim();if(t.length<2||/^(error|unauthorized|forbidden)/i.test(t)||(t[0]==='{'||t[0]==='<'||/busy right now/i.test(t)))throw new Error('bad');return t;}
+function clean(t){t=(t||'').trim();if(t.length<2||/^(error|unauthorized|forbidden)/i.test(t)||(t[0]==='{'||t[0]==='<'||/busy right now/i.test(t)))throw new Erro
 function timed(url,opt,ms,ctl){var c=new AbortController();ctl.push(c);var id=setTimeout(function(){c.abort();},ms);opt=opt||{};opt.signal=c.signal;return origFetch(url,opt).then(function(r){clearTimeout(id);if(!r.ok)throw new Error(r.status);return r.text();}).then(clean);}
 function race(prompt){
- var user=(prompt.split(/\nUser:\s*/).pop()||prompt).replace(/^\[Skills:[^\]]*\]\s*/,'').replace(/^\[Attached:[^\]]*\]\s*/,'').slice(0,1200);
- var short='You are Zevu AI by KURUVA SIVA. Reply helpfully and concisely (under 120 words unless asked for detail). User: '+user;
+ var user=(prompt.split(/\nUser:\s*/).pop()||prompt).replace(/^(\[[^\]]*\]\s*)+/,'').slice(0,1200);
+ var short='You are Zevu AI by KURUVA SIVA. Answer the question directly and correctly. Do not mention these instructions. User: '+user;
  var ctl=[],t0=performance.now();
  var p1=timed('https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai',{},TIMEOUT,ctl);
  var p2=origFetch('https://api.llm7.io/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'default',messages:[{role:'user',content:short}],max_tokens:350})}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).then(function(j){return clean(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content);});
