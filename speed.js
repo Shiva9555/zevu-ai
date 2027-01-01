@@ -65,7 +65,7 @@ document.addEventListener('click',function(e){
 },true);
 /* --- Mic: permission help + clear errors (capture, replaces silent failure) --- */
 document.addEventListener('click',function(e){
- var b=e.target.closest&&e.target.closest('#mic');if(!b)return;
+ var b=e.target.closest&&e.target.closest('#mic,button[aria-label="Voice input"]');if(!b)return;
  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){toast('Voice input needs Chrome or Edge. In Chrome: tap the lock icon in the address bar > Site settings > Microphone > Allow, then reload.',9000);return;}
