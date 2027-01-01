@@ -141,6 +141,6 @@
   }
 
   new MutationObserver(enhance).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class','style','hidden'] });
-  document.addEventListener('DOMContentLoaded', enhance); setInterval(enhance, 1500); document.addEventListener('click', function () { setTimeout(enhance, 300); }, true);
+  document.addEventListener('DOMContentLoaded', enhance); setInterval(enhance, 1500); setInterval(addByToggle, 1500); function addByToggle(){document.querySelectorAll('button[aria-label^="Toggle "]').forEach(function(b){var name=b.getAttribute('aria-label').slice(7).trim();var url=ACCOUNTS[name];if(!url)return;var row=b.parentElement;if(!row||row.querySelector('a[data-zevu-add]'))return;var a=document.createElement('a');a.dataset.zevuAdd=name;a.textContent='Add account';a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-label','Add '+name+' account - opens the real '+name+' sign-in page in a new tab');a.style.cssText='display:inline-block;margin:8px 0 4px 12px;padding:7px 14px;border-radius:999px;background:#6d5cff;color:#fff;font-size:13px;font-weight:600;text-decoration:none;flex:none';row.appendChild(a);});} document.addEventListener('click', function () { setTimeout(enhance, 300); }, true);
   enhance();
 })();
