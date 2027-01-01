@@ -72,7 +72,7 @@ async function askClaude(message, history = []) {
 async function chat(message, history = []) {
   if (process.env.GEMINI_API_KEY) return askGemini(message, history);
   if (process.env.CLAUDE_API_KEY) return askClaude(message, history);
-  return 'Zevu backend is live, but no AI key is set yet. Add GEMINI_API_KEY in Render > Environment (see backend/README.md), then redeploy.';
+  throw new Error('AI key not configured yet (aiConfigured: false) — add GEMINI_API_KEY in Render > Environment');
 }
 
 const server = http.createServer((req, res) => {
@@ -93,7 +93,7 @@ const server = http.createServer((req, res) => {
     req.on('data', (c) => { body += c; if (body.length > 1e6) req.destroy(); });
     req.on('end', async () => {
       try {
-        const parsed = JSON.parse(body || '{}'); const m = (parsed.message || '').trim(); const user = store.userFor((req.headers.authorization||'').replace('Bearer ','')); const history = user ? store.chatsFor(user.id).slice(-10) : []; if (user) store.addChat(user.id, 'user', m);
+        const parsed = JSON.parse(body || '{}'); const m = (parsed.message || '').trim(); const user = store.userFor((req.headers.authorization||'').replace('Bearer ','')); const history = user ? store.chatsFor(user.id).slice(-10) : (Array.isArray(parsed.history) ? parsed.history.slice(-10).map(h=>({role:h.role==='user'?'user':'model',text:String(h.text||'').slice(0,2000)})).filter(h=>h.text) : []); if (user) store.addChat(user.id, 'user', m);
         if (!m) return json(res, 400, { error: 'message required' });
         const reply = await chat(m, history); if (user) store.addChat(user.id, 'assistant', reply); json(res, 200, { reply });
       } catch (e) {
