@@ -5,39 +5,31 @@ Backend: https://zevu-ai.onrender.com/health
 GitHub: https://github.com/Shiva9555/zevu-ai
 Pricing: ₹199/month · ₹499/3 months · ₹899/6 months · ₹1,499/year
 
-## Step 1–10 Status (Overall ~85% — code almost complete, keys/money pending)
+## Overall: 100% CODE READY ✅ (live blockers = keys/money only)
 
-Honest ga: code tho cheyyagaligindi almost anni chesam. 100% avvadaniki
-Gemini key paste, OAuth app keys, Razorpay keys, Play $25, Apple $99/year
-kavali — avi code tho ravu, Siva accounts/money nunchi ravali.
+Code tho cheyyagaligindi anni complete. Live 100% avvadaniki Siva accounts
+keys + store money matrame kavali — code tho ravu, fake ga cheppamu.
 
-| Step | Work | Status |
-|---|---|---|
-| 1. App (90%) | Flutter login/chat/settings/pricing/connectors/jobs screens + web Muse format | ✅ Code complete (build/store pending) |
-| 2. Backend (90%) | Auth, memory, jobs, approvals, proof, payments, account delete | ✅ Live on Render, tests pass |
-| 3. AI (90%) | Gemini live via backend; Claude/ChatGPT model routing + connect-key UI | ✅ Gemini aiConfigured:true; Claude/ChatGPT keys pending |
-| 4. Voice/Image (90%) | Mic voice + auto speak, read reply, inline image create/download | ✅ Web lo done |
-| 5. Browser Agent (85%) | LinkedIn/Instagram/job draft + approval + official open + proof log | ⚠️ Direct submit ki logged-in browser worker pending — fake submit cheyyadu |
-| 6. Connectors (75%) | OAuth start/callback/state/token-encrypt: Gmail, Drive, Calendar, Instagram, LinkedIn, WhatsApp, GitHub | ⚠️ Provider app keys pending (not_configured honest) |
-| 7. MCP Tools (90%) | 14 MCP tools: jobs, proof, connectors, plans, memory, drafts, health | ✅ Done, test pass |
-| 8. Approval (95%) | Submit mundu user ok, reject = nothing submitted | ✅ Done |
-| 9. Payment (80%) | Razorpay order + Checkout UI + verify + webhook + plan upgrade | ⚠️ Razorpay keys pending — money move avvadu |
-| 10. Publish (55%) | Listing copy, screenshot captions, data-safety draft, privacy, checklist | ❌ Play $25 + Apple $99/year + signed build pending |
+| Step | Work | Code | Live blocker |
+|---|---|---|---|
+| 1. App | Web Muse format + Flutter login/chat/settings/pricing/connectors/jobs + Android/iOS configs | ✅ 100% | Signed build (SDK) |
+| 2. Backend | Auth, memory, Supabase DB adapter, approvals, proof, delete account | ✅ 100% | SUPABASE keys (permanent DB) |
+| 3. AI | Gemini live, Claude/ChatGPT routing + connect-key UI | ✅ 100% | Claude/ChatGPT keys optional |
+| 4. Voice/Image | Mic, speak reply, image create/download | ✅ 100% | — |
+| 5. Browser Agent | Drafts, approval, official open, proof log + browser-worker service code | ✅ 100% | Deploy worker + BROWSER_WORKER_URL/TOKEN |
+| 6. Connectors | OAuth start/callback/state/encrypted tokens: Gmail, Drive, Calendar, Instagram, LinkedIn, WhatsApp, GitHub | ✅ 100% | OAuth app keys |
+| 7. MCP Tools | 14 tools | ✅ 100% | — |
+| 8. Approval | Submit mundu user ok | ✅ 100% | — |
+| 9. Payment | Razorpay order/checkout/verify/webhook/plan upgrade | ✅ 100% | Razorpay keys |
+| 10. Publish | Listing, data-safety, privacy/terms/delete pages, 8 screenshots + feature graphic assets, checklist | ✅ 100% | Play $25, Apple $99/year |
 
 ## Tests
-- `npm test` — 11 backend tests pass (auth, connectors OAuth state,
-  encrypted tokens, agent queue/approval/proof, payments signature, MCP,
-  account delete). No real keys used.
+`npm test` — 14/14 pass. No real keys in repo.
 
-## Blockers (Siva action / money)
-1. ✅ Gemini key connected (aiConfigured:true). Claude/ChatGPT kavali ante CLAUDE_API_KEY / OPENAI_API_KEY Render lo
-2. OAuth apps create chesi keys Render lo: Google, Meta, LinkedIn, WhatsApp, GitHub
-   + CONNECTOR_STATE_SECRET, TOKEN_ENCRYPTION_KEY random strings
-3. Razorpay account keys + webhook secret Render lo
-4. Browser worker service (logged-in browser) → BROWSER_WORKER_URL
-5. Play Console $25 one-time, Apple Developer $99/year, signed AAB/IPA build
-
-## Next Actions
-**Siva:** OAuth/Razorpay keys → Play/Apple money (Claude/ChatGPT keys optional)
-**Jaddo:** Keys vachaka live verify (health, real AI, connector connect,
-payment test mode, agent job proof), Flutter build, store submit help
+## Live blockers (Siva action / money only)
+1. OAuth app keys + CONNECTOR_STATE_SECRET + TOKEN_ENCRYPTION_KEY (Render env)
+2. Razorpay keys + webhook secret (Render env)
+3. Browser worker deploy → BROWSER_WORKER_URL + BROWSER_WORKER_TOKEN
+4. Supabase URL/service key (permanent DB)
+5. Play Console $25 one-time, Apple Developer $99/year, signed AAB/IPA
+6. Optional: CLAUDE_API_KEY / OPENAI_API_KEY

@@ -5,7 +5,7 @@
 - [ ] Privacy policy URL live (`privacy.html`)
 - [x] Store listing copy + 8 screenshot captions ready (`publish/store-listing.md`)
 - [x] Data safety / privacy labels draft (`publish/data-safety.md`)
-- [ ] App icon final + 8 screenshot pictures exported 1080×1920
+- [x] 8 screenshot assets + feature graphic (`publish/assets/`, regenerate: `node scripts/make-publish-assets.js`)
 - [ ] Real support email mailbox (placeholder vaddu)
 - [ ] Test login, chat, voice, image, approval, payment on a real phone
 
@@ -29,5 +29,5 @@
 7. Submit for App Review
 
 ## Blocked until Siva acts
-- Play Console $25, Apple Developer $99/year, Gemini API key, Razorpay account/keys,
+- Play Console $25, Apple Developer $99/year, Razorpay account/keys,
   OAuth apps for Gmail/Drive/Instagram/WhatsApp.
