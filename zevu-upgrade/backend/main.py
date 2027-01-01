@@ -1,5 +1,6 @@
 """Zevu AI backend — async FastAPI."""
-import os
+import os, re
+from datetime import date, timedelta
 from dotenv import load_dotenv
 load_dotenv()
 from fastapi import FastAPI, HTTPException
@@ -11,6 +12,11 @@ from guardrail import store
 from auth import router as auth_router
 from music import router as music_router
 import jobs
+try:
+    from goals import store as goal_store
+except Exception:
+    goal_store = None
+_tasks = {}
 
 app = FastAPI(title="Zevu AI Backend")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -35,15 +41,44 @@ async def diagnostic_models():
     # Safe: model names + generic error code only. Never key or raw errors.
     return await gemini_models_diagnostic()
 
+def _task_intent(msg):
+    m = msg.strip().lower()
+    return bool(re.match(r"(make|create|add|set)\s+(a\s+)?(task|todo|reminder)\b", m)
+                or re.match(r"(remind me|todo)\b", m))
+
+def _save_task(user_id, msg):
+    title = re.sub(r"^\s*(make|create|add|set)\s+(a\s+)?(task|todo|reminder)\s*[:\-]?\s*", "", msg.strip(), flags=re.I)
+    title = re.sub(r"^\s*remind me(\s+to)?\s*", "", title, flags=re.I).strip() or msg.strip()
+    due = str(date.today() + timedelta(days=1)) if "tomorrow" in msg.lower() else str(date.today())
+    if goal_store is not None:
+        return goal_store.add_task(user_id, title, due)
+    import uuid
+    t = {"id": str(uuid.uuid4()), "user_id": user_id, "title": title, "due": due, "done": False}
+    _tasks[t["id"]] = t
+    return t
+
+def _job_draft_intent(m):
+    # Only explicit application draft / apply to a named company or role.
+    if re.search(r"(draft|prepare|make|create).{0,30}(job application|application draft)", m):
+        return True
+    return bool(re.search(r"\bapply\s+(to|for|at)\s+[a-z0-9]", m)
+                and not re.search(r"\bapply\s+(to|for|at)\s+(data science |ai |ml )?(jobs?|roles?)\b", m))
+
 @app.post("/chat")
 async def chat(data: ChatIn):
     m = data.message.lower()
+    # Task intent first: "Make a task: apply data science jobs tomorrow" is a task, not a draft.
+    if _task_intent(data.message):
+        task = _save_task(data.user_id, data.message)
+        reply = f"Task saved: {task['title']} (due {task['due']})."
+        save_chat(data.user_id, data.message, reply)
+        return {"reply": reply, "task": task, "provider": "tasks"}
     # External-action intents become drafts, never direct sends.
     if "draft an email" in m or "send email" in m:
         draft = store.create("send_email", {"to":"hr@example.com","subject":"Application — Kuruva Siva",
             "body":"Respected Sir/Madam, I am Kuruva Siva, Aspiring Data Scientist. Please find my resume attached. Thank you."})
         return {"reply":"I made an email draft. Please check and approve — nothing is sent yet.","draft":draft,"provider":"guardrail"}
-    if "apply" in m and "job" in m:
+    if _job_draft_intent(m):
         draft = jobs.make_application_draft(data.user_id, "Example Company", "Data Scientist Fresher")
         return {"reply":"I prepared a job application draft. Approve only if company and role are correct.","draft":draft,"provider":"guardrail"}
     result = await route_chat(data.message, get_memory(data.user_id))
