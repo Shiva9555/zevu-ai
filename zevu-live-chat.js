@@ -1,56 +1,28 @@
-// Zevu live backend connector: real Gemini replies via Render backend.
-// No secrets here. If backend sleeps/fails, index.html falls back to local answers.
-(function () {
-  var API = 'https://zevu-ai-backend.onrender.com';
-  window.ZEVU_LIVE_BACKEND = API;
-  window.zevuLiveChat = async function (message) {
-    var ctl = new AbortController();
-    var timer = setTimeout(function () { ctl.abort(); }, 45000);
-    try {
-      var res = await fetch(API + '/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ user_id: 'siva', message: String(message || '') }),
-        signal: ctl.signal
-      });
-      var d = await res.json().catch(function () { return {}; });
-      if (!res.ok || d.provider === 'mock') return '';
-      return String(d.reply || '').trim();
-    } catch (e) { return ''; } finally { clearTimeout(timer); }
-  };
-  window.zevuConnectGoogle = function(){ window.location.href = API + '/auth/google/start?user_id=siva'; };
-  window.zevuBrowse = async function(url){
-    var r = await fetch(API + '/browse?url=' + encodeURIComponent(url));
-    return r.json().catch(function(){ return {ok:false}; });
-  };
-  // Warm up free Render instance so first chat is faster.
-  try { fetch(API + '/health').catch(function () {}); } catch (e) {}
-})();
-// Apply Job + Social Post with approval card (draft -> approve/reject, never fake)
+// Zevu live backend + action bar. No secrets.
 (function(){
-  var API=window.ZEVU_LIVE_BACKEND||'https://zevu-ai-backend.onrender.com';
-  async function post(path,body){var r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json();}
-  window.zevuApprovalCard=function(draft,approvePath){
-    var card=document.createElement('div');
-    card.style.cssText='position:fixed;inset:auto 12px 150px 12px;z-index:10000;background:#fff;color:#111;border-radius:16px;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.35);font-family:sans-serif';
-    card.innerHTML='<b>Approval card</b><pre style="white-space:pre-wrap;max-height:220px;overflow:auto">'+JSON.stringify(draft.payload,null,2)+'</pre><small>SHA-256: '+draft.hash+'</small><div style="display:flex;gap:8px;margin-top:10px"><button id="za-ok" style="flex:1;padding:12px;border:0;border-radius:10px;background:#0f766e;color:#fff;font-weight:700">Approve</button><button id="za-no" style="flex:1;padding:12px;border:0;border-radius:10px;background:#b91c1c;color:#fff;font-weight:700">Reject</button></div>';
-    document.body.appendChild(card);
-    card.querySelector('#za-no').onclick=async function(){await post('/drafts/'+draft.id+'/reject',{}).catch(function(){});card.remove();alert('Rejected. Nothing sent.');};
-    card.querySelector('#za-ok').onclick=async function(){var out=await post(approvePath,{draft_id:draft.id,hash:draft.hash});card.remove();alert(JSON.stringify(out.result||out,null,2));};
-  };
-  function add(){
-    if(document.getElementById('zevu-actions'))return;
-    var d=document.createElement('div');d.id='zevu-actions';
-    d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:9999;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:96vw;overflow-x:auto;padding:4px';
-    var B='padding:10px 14px;border-radius:999px;border:0;color:#fff;font-weight:700;white-space:nowrap;flex:0 0 auto';
-    d.innerHTML='<button id="za-job" style="'+B+';background:#7c3aed">Apply Job</button><button id="za-li" style="'+B+';background:#0a66c2">Create LinkedIn Post</button><button id="za-soc" style="'+B+';background:#db2777">Social Post</button><button id="zevu-google" style="'+B+';background:#0f766e">Connect Google</button><button id="zevu-browse" style="'+B+';background:#1e3a5f">Browse</button>';
-    document.body.appendChild(d);
-    d.querySelector('#za-job').onclick=async function(){var c=prompt('Company');if(!c)return;var r=prompt('Role','Data Scientist Fresher');var u=prompt('Apply URL (optional)')||'';var out=await post('/jobs/apply/draft',{user_id:'siva',company:c,role:r,apply_url:u});window.zevuApprovalCard(out.draft,'/jobs/apply/approve');};
-    d.querySelector('#za-li').onclick=async function(){var t=prompt('Post topic/text');if(!t)return;var out=await post('/social/post/draft',{user_id:'siva',platform:'linkedin',text:t});window.zevuApprovalCard(out.draft,'/social/post/approve');};
-    d.querySelector('#za-soc').onclick=async function(){var p=prompt('Platform: linkedin/instagram/facebook/threads/x/youtube','instagram');var t=prompt('Post text');if(!t)return;var out=await post('/social/post/draft',{user_id:'siva',platform:p,text:t});if(out.draft)window.zevuApprovalCard(out.draft,'/social/post/approve');else alert(JSON.stringify(out));};
-    d.querySelector('#zevu-google').onclick=window.zevuConnectGoogle;
-    d.querySelector('#zevu-browse').onclick=async function(){var url=prompt('Paste website link');if(!url)return;var out=await window.zevuBrowse(url);alert(out.ok?((out.title||'Page')+'\n\n'+(out.summary||'')):'Could not open page');};
-    if(new URLSearchParams(location.search).get('connected')==='google')alert('Google connected');
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();
+var API='https://zevu-ai-backend.onrender.com';window.ZEVU_LIVE_BACKEND=API;
+window.zevuLiveChat=async function(m){var c=new AbortController(),t=setTimeout(function(){c.abort()},45000);try{var r=await fetch(API+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user_id:'siva',message:String(m||'')}),signal:c.signal});var d=await r.json().catch(function(){return{}});if(!r.ok||d.provider==='mock')return'';return String(d.reply||'').trim()}catch(e){return''}finally{clearTimeout(t)}};
+try{fetch(API+'/health').catch(function(){})}catch(e){}
+async function post(p,b){var r=await fetch(API+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.detail||'Backend error '+r.status);return d}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function showChat(){var h=document.getElementById('home'),m=document.getElementById('msgs');if(h)h.style.display='none';if(m)m.style.display='flex';return m}
+function say(text){var m=showChat();if(!m){alert(text);return}var row=document.createElement('div');row.className='row';row.innerHTML='<div class="ans" style="white-space:pre-wrap;word-break:break-word"></div>';row.querySelector('.ans').textContent=text;m.appendChild(row);row.scrollIntoView({behavior:'smooth',block:'end'})}
+function busy(b,on){if(b){b.disabled=on;b.style.opacity=on?.55:1}}
+function approval(draft,path,label){var m=showChat(),card=document.createElement('div');card.className='row';card.innerHTML='<div class="ans" style="border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:14px;max-width:92%"><b>'+esc(label)+' — approval card</b><pre style="white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:220px;overflow:auto">'+esc(JSON.stringify(draft.payload,null,2))+'</pre><small>SHA-256: '+esc(String(draft.hash||'').slice(0,16))+'…</small><div style="display:flex;gap:8px;margin-top:10px"><button data-ok style="flex:1;padding:10px;border:0;border-radius:999px;background:#0f766e;color:#fff;font-weight:700">Approve</button><button data-no style="flex:1;padding:10px;border:0;border-radius:999px;background:#b91c1c;color:#fff;font-weight:700">Reject</button></div></div>';m.appendChild(card);card.scrollIntoView({behavior:'smooth',block:'end'});
+card.querySelector('[data-no]').onclick=async function(){try{await post('/drafts/'+draft.id+'/reject',{})}catch(e){}card.remove();say('Rejected. Nothing sent.')};
+card.querySelector('[data-ok]').onclick=async function(ev){busy(ev.target,true);try{var out=await post(path,{draft_id:draft.id,hash:draft.hash});card.remove();var r=out.result||out;say(((r.status==='ready_to_submit'||r.status==='ready_to_post')?'Ready ✅ Approved. Direct account token not connected yet — exact ready payload:\n':'Done ✅\n')+JSON.stringify(r,null,2))}catch(e){say('Error: '+e.message+'\nWait 30 sec, try again.')}}}
+async function flow(btn,label,path,body,ap){busy(btn,true);say(label+' draft creating…');try{var o=await post(path,body);if(!o.draft)throw new Error(JSON.stringify(o));approval(o.draft,ap,label)}catch(e){say('Error: '+e.message+'\nBackend may be waking. Wait 30 sec, tap again.')}finally{busy(btn,false)}}
+function dedupe(){document.querySelectorAll('button,a').forEach(function(el){if(el.closest('#zevu-actions'))return;var t=(el.textContent||'').trim().replace(/^🌐\s*/,'');if(t==='Browser'||t==='Browse')el.remove()})}
+function add(){if(document.getElementById('zevu-actions'))return;
+var s=document.createElement('style');s.textContent='#zevu-actions{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;padding:6px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}#zevu-actions::-webkit-scrollbar{display:none}#zevu-actions button{flex:0 0 auto;padding:7px 12px;font-size:12.5px;line-height:1;border-radius:999px;border:1px solid rgba(255,255,255,.16);color:#fff;font-weight:650;cursor:pointer;white-space:nowrap}';document.head.appendChild(s);
+var d=document.createElement('div');d.id='zevu-actions';d.innerHTML='<button id="za-job" style="background:#7c3aed">💼 Apply Job</button><button id="za-li" style="background:#0a66c2">in LinkedIn Post</button><button id="za-soc" style="background:#db2777">✦ Social Post</button><button id="za-google" style="background:#0f766e">G Connect Google</button><button id="za-browse" style="background:#1e3a5f">🌐 Browse</button>';
+var comp=document.getElementById('comp');if(comp)comp.insertBefore(d,comp.firstChild);else document.body.appendChild(d);
+dedupe();setTimeout(dedupe,800);setTimeout(dedupe,2500);setTimeout(dedupe,5000);
+d.querySelector('#za-job').onclick=function(ev){var c=prompt('Company name');if(!c)return;var r=prompt('Role','Data Scientist Fresher');if(!r)return;var u=prompt('Apply URL (optional)')||'';flow(ev.target,'Apply Job','/jobs/apply/draft',{user_id:'siva',company:c,role:r,apply_url:u},'/jobs/apply/approve')};
+d.querySelector('#za-li').onclick=function(ev){var t=prompt('LinkedIn post topic / text');if(t)flow(ev.target,'LinkedIn Post','/social/post/draft',{user_id:'siva',platform:'linkedin',text:t},'/social/post/approve')};
+d.querySelector('#za-soc').onclick=function(ev){var p=(prompt('Platform: linkedin/instagram/facebook/threads/x/youtube','instagram')||'').trim().toLowerCase();if(!p)return;var t=prompt('Post text');if(t)flow(ev.target,'Social Post','/social/post/draft',{user_id:'siva',platform:p,text:t},'/social/post/approve')};
+d.querySelector('#za-google').onclick=async function(ev){busy(ev.target,true);say('Checking Google connect…');try{var s2=await(await fetch(API+'/auth/google/status')).json();if(s2.connected)say('Google already connected ✅');else if(s2.configured){say('Opening Google sign-in…');location.href=API+'/auth/google/start?user_id=siva'}else say('Google connect setup pending.\nAdd in Render Environment:\nGOOGLE_CLIENT_ID\nGOOGLE_CLIENT_SECRET\nGOOGLE_REDIRECT_URI=https://zevu-ai-backend.onrender.com/auth/google/callback\nGoogle Cloud redirect URI same add chey. Then tap Connect Google again.')}catch(e){say('Error checking Google. Wait 30 sec, tap again.')}finally{busy(ev.target,false)}};
+d.querySelector('#za-browse').onclick=async function(ev){var url=prompt('Paste website link','https://');if(!url)return;busy(ev.target,true);say('Browsing '+url+' …');try{var o=await(await fetch(API+'/browse?url='+encodeURIComponent(url))).json();say(o.ok?('🌐 '+(o.title||'Page')+'\n'+url+'\n\n'+String(o.summary||'').slice(0,1200)):'Could not open page. Check link, try again.')}catch(e){say('Browse error. Wait 30 sec, try again.')}finally{busy(ev.target,false)}};
+if(new URLSearchParams(location.search).get('connected')==='google')say('Google connected ✅')}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();
 })();
