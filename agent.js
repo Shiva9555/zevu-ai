@@ -278,9 +278,22 @@ function voice(){
 /* ---- Chat commands: inline draft cards in chat (no modal) ---- */
 const KNOWN_ROLES=['AI/ML Engineer','Machine Learning Engineer','GenAI Engineer','Generative AI Engineer','Data Scientist','Data Analyst','AI Engineer','ML Engineer','Python Developer','Backend Developer','Software Engineer','Full Stack Developer','Frontend Developer','DevOps Engineer','Data Engineer','Business Analyst'];
 const titleCase=s=>s.replace(/\b\w/g,c=>c.toUpperCase()).replace(/\bAi\b/g,'AI').replace(/\bMl\b/g,'ML').replace(/\bGenai\b/g,'GenAI');
+const OPEN_SITES={
+  youtube:['YouTube','https://www.youtube.com/'],linkedin:['LinkedIn','https://www.linkedin.com/feed/'],
+  gmail:['Gmail','https://mail.google.com/'],mail:['Gmail','https://mail.google.com/'],
+  instagram:['Instagram','https://www.instagram.com/'],whatsapp:['WhatsApp','https://web.whatsapp.com/'],
+  github:['GitHub','https://github.com/'],drive:['Google Drive','https://drive.google.com/'],
+  calendar:['Google Calendar','https://calendar.google.com/'],facebook:['Facebook','https://www.facebook.com/'],
+  x:['X','https://x.com/'],twitter:['X','https://x.com/'],google:['Google','https://www.google.com/'],
+  chatgpt:['ChatGPT','https://chatgpt.com/'],gemini:['Gemini','https://gemini.google.com/'],
+  claude:['Claude','https://claude.ai/'],naukri:['Naukri','https://www.naukri.com/'],indeed:['Indeed','https://in.indeed.com/']
+};
 function parseCommand(raw){
   const text=String(raw||'').trim(); if(!text)return null;
-  const q=text.toLowerCase().replace(/\blinked\s+in\b/g,'linkedin').replace(/[?.!]+$/,'').trim();
+  const q=text.toLowerCase().replace(/\blinked\s+in\b/g,'linkedin').replace(/\bwhats\s+app\b/g,'whatsapp')
+    .replace(/\b(opean|opan|opne|oppan|openn)\b/g,'open').replace(/\b(broswer|broser|bowser|brower)\b/g,'browser')
+    .replace(/\b(youtub|you\s*tube)\b/g,'youtube').replace(/\binsta\b/g,'instagram')
+    .replace(/[?.!]+$/,'').trim();
   // Strict: normal questions always go to chat, never create a draft card.
   if(/^(explain|what|how|why|when|where|who|which|describe|define|tell me|meaning|difference|complete sense)\b/.test(q))return null;
   // LinkedIn reply/message — explicit command only
@@ -288,6 +301,13 @@ function parseCommand(raw){
     return {kind:'post',title:'LinkedIn message reply',platform:'LinkedIn',topic:'Message reply',autoDraft:true,saveLabel:'Save reply draft',dest:'https://www.linkedin.com/messaging/',approveLabel:'Approve & open LinkedIn messaging',
       body:'Hi, thank you for reaching out. I am Kuruva Siva, an AI/ML Engineer and Data Scientist, and an immediate joiner. I am interested in the opportunity. Please share the next steps.\n\nPortfolio: https://shiva9555.github.io/kuruva-siva/'};
   }
+  // Direct open: "opean youtube", "youtube open chey", "browser open gmail"
+  const siteNames=Object.keys(OPEN_SITES).join('|');
+  const openM=q.match(new RegExp('^(please\\s+)?(?:open\\s+(?:the\\s+)?(?:browser\\s+)?|browser\\s+open\\s+(?:the\\s+)?)('+siteNames+')\\b'))
+    ||q.match(new RegExp('^('+siteNames+')\\s+open\\b'));
+  if(openM){const s=OPEN_SITES[openM[2]||openM[1]];return {kind:'open',platform:s[0],dest:s[1]};}
+  if(/^(please\s+)?(open\s+browser|browser\s+open|browser)(\s+(chey|cheyyi|bro|yaa|please))?$/.test(q))
+    return {kind:'browser',platform:'Zevu Browser'};
   // Mail reply / email draft
   if(/^(please\s+)?((draft|write|create|prepare|send)\s+(a\s+)?)?(mail|email|gmail)\s+(reply|draft)\b/.test(q)||/^(reply|respond)\s+to\s+(this\s+|the\s+)?(mail|email)\b/.test(q)){
     return {kind:'post',title:'Mail reply draft',platform:'Gmail',topic:'Email reply',autoDraft:true,saveLabel:'Save mail draft',
@@ -333,12 +353,17 @@ function runCommand(text){
   if(msgs){msgs.style.display='flex';
     const me=document.createElement('div');me.className='row me';me.innerHTML='<div class="bubble">'+esc(text)+'</div>';msgs.appendChild(me);
     const row=document.createElement('div');row.className='row';
-    const msg=cmd.kind==='job'
+    const msg=cmd.kind==='open' ? 'Opening '+cmd.platform+' bro ✓'
+      : cmd.kind==='browser' ? 'Browser panel open chesthunna bro ✓'
+      : cmd.kind==='job'
       ? 'Your '+(cmd.company?cmd.company+' ':'')+(cmd.role?cmd.role+' ':'')+'application draft is below — review it, then approve to open the official careers page.'
       : 'Your '+cmd.platform+' draft is below — copy it, or approve to open '+cmd.platform+'.';
-    row.innerHTML='<div class="ava"><img src="jaddo-avatar.webp" alt="Jaddo" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></div><div class="ans"><p>'+esc(msg)+'</p></div>';
+    const link=cmd.kind==='open'?' <a href="'+cmd.dest+'" target="_blank" rel="noopener" style="color:#7dd3fc;font-weight:700">Open '+esc(cmd.platform)+' →</a>':'';
+    row.innerHTML='<div class="ava"><img src="jaddo-avatar.webp" alt="Jaddo" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></div><div class="ans"><p>'+esc(msg)+link+'</p></div>';
     msgs.appendChild(row);row.scrollIntoView({behavior:'smooth',block:'end'});
   }
+  if(cmd.kind==='open'){window.zevuProof&&window.zevuProof('site_opened',cmd.platform+' opened directly',cmd.dest);window.open(cmd.dest,'_blank','noopener');return true;}
+  if(cmd.kind==='browser'){if(window.ZevuBrowser)window.ZevuBrowser.open();return true;}
   agentAction(cmd.kind,cmd);
   return true;
 }
