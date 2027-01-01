@@ -6,6 +6,8 @@ const store = require('./store');
 const agent = require('./agent');
 const connectors = require('./connectors');
 const payments = require('./payments');
+// GEMINI_AI_KEY is accepted as an alias for GEMINI_API_KEY.
+const geminiApiKey = () => process.env.GEMINI_API_KEY || process.env.GEMINI_AI_KEY;
 const tool = (name, description, properties = {}, required = []) =>
   ({ name, description, inputSchema: { type: 'object', properties, required } });
 const str = { type: 'string' };
@@ -52,7 +54,7 @@ async function call(name, args = {}) {
       `published IJIRT research, and creator of Twiggy Genie. Immediate joiner, open to relocate. ` +
       `Portfolio: https://shiva9555.github.io/kuruva-siva/`,
       note: 'Draft only — approval required before any submit.' };
-    case 'zevu_health': return { aiConfigured: !!(process.env.GEMINI_API_KEY || process.env.CLAUDE_API_KEY),
+    case 'zevu_health': return { aiConfigured: !!(geminiApiKey() || process.env.CLAUDE_API_KEY),
       connectors: connectors.list().map(c => ({ id: c.id, status: c.status })),
       paymentsConfigured: payments.configured(), browserWorkerConfigured: !!process.env.BROWSER_WORKER_URL };
     default: throw new Error('unknown tool ' + name);

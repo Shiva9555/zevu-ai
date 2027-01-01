@@ -3,7 +3,7 @@
 Simple Node backend. No packages to install.
 Routes: `GET /health` · `POST /chat` with JSON `{"message":"hello"}` (also `/api/chat`).
 
-The AI key is read **only from environment variables** (`GEMINI_API_KEY` first,
+The AI key is read **only from environment variables** (`GEMINI_API_KEY` first — alias `GEMINI_AI_KEY` also accepted —
 else `CLAUDE_API_KEY`). Never paste a real key in chat, in the app, or in GitHub.
 
 ## Step 1 — Create a FREE Gemini API key (2 minutes)
@@ -21,7 +21,7 @@ else `CLAUDE_API_KEY`). Never paste a real key in chat, in the app, or in GitHub
    - Start command: `node backend/server.js`
    - (Or use the repo root `server.js` with Start `npm start` — same env vars.)
 3. Open your service → **Environment** → **Add Environment Variable**:
-   - Key: `GEMINI_API_KEY`  ·  Value: paste your key from Step 1
+   - Key: `GEMINI_API_KEY` (or alias `GEMINI_AI_KEY`)  ·  Value: paste your key from Step 1
    - Key: `GEMINI_MODEL`  ·  Value: `gemini-2.0-flash`
 4. Save — Render redeploys automatically.
 
@@ -42,7 +42,7 @@ GEMINI_API_KEY=your-key-here node backend/server.js
 
 Create a key at https://console.anthropic.com (paid), then set
 `CLAUDE_API_KEY` in Render Environment the same way. Gemini is checked first,
-so remove `GEMINI_API_KEY` if you want Claude to answer.
+so remove `GEMINI_API_KEY`/`GEMINI_AI_KEY` if you want Claude to answer.
 
 ## Safety rules
 
@@ -63,7 +63,7 @@ so remove `GEMINI_API_KEY` if you want Claude to answer.
 ## Deploy on Render (free)
 1. dashboard.render.com → New + → Web Service → connect `Shiva9555/zevu-ai` (or Blueprint using root `render.yaml`).
 2. Build: `npm install` · Start: `npm start` (root server serves app + API) · Health check: `/api/health`.
-3. Environment: add `GEMINI_API_KEY` (+ optional Razorpay/OAuth names from `.env.example`).
+3. Environment: add `GEMINI_API_KEY` (or alias `GEMINI_AI_KEY`) (+ optional Razorpay/OAuth names from `.env.example`).
 4. Deploy → open `https://<service>.onrender.com/health` → `"aiConfigured":true`.
 Note: free Render disk is temporary — accounts/memory reset on redeploy; add Postgres/Supabase later for permanent data.
 

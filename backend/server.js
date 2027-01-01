@@ -8,6 +8,8 @@ const agent = require('./agent');
 const payments = require('./payments');
 
 const PORT = process.env.PORT || 3000;
+// GEMINI_AI_KEY is accepted as an alias for GEMINI_API_KEY.
+const geminiApiKey = () => process.env.GEMINI_API_KEY || process.env.GEMINI_AI_KEY;
 const SYSTEM = 'You are Zevu, a helpful AI assistant by KURUVA SIVA. Jaddo is your mascot. Reply simply and helpfully.';
 
 const ALLOWED_ORIGINS = ['https://shiva9555.github.io'];
@@ -29,7 +31,7 @@ function json(res, code, obj, req) {
 }
 
 async function askGemini(message, history = []) {
-  const key = process.env.GEMINI_API_KEY;
+  const key = geminiApiKey();
   const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
   const r = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -70,9 +72,9 @@ async function askClaude(message, history = []) {
 }
 
 async function chat(message, history = []) {
-  if (process.env.GEMINI_API_KEY) return askGemini(message, history);
+  if (geminiApiKey()) return askGemini(message, history);
   if (process.env.CLAUDE_API_KEY) return askClaude(message, history);
-  throw new Error('AI key not configured yet (aiConfigured: false) — add GEMINI_API_KEY in Render > Environment');
+  throw new Error('AI key not configured yet (aiConfigured: false) — add GEMINI_API_KEY (or alias GEMINI_AI_KEY) in Render > Environment');
 }
 
 const server = http.createServer(async (req, res) => {
@@ -83,8 +85,8 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, {
       ok: true,
       app: 'zevu-backend',
-      aiConfigured: !!(process.env.GEMINI_API_KEY || process.env.CLAUDE_API_KEY),
-      provider: process.env.GEMINI_API_KEY ? 'gemini' : process.env.CLAUDE_API_KEY ? 'claude' : null,
+      aiConfigured: !!(geminiApiKey() || process.env.CLAUDE_API_KEY),
+      provider: geminiApiKey() ? 'gemini' : process.env.CLAUDE_API_KEY ? 'claude' : null,
       time: new Date().toISOString(), connectors: connectors.list().map(c => ({ id: c.id, status: c.status })), paymentsConfigured: payments.configured(), browserWorkerConfigured: !!process.env.BROWSER_WORKER_URL,
     });
   }
