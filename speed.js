@@ -45,7 +45,7 @@ function speak(text){
  chunks.forEach(function(c){while(c.length>180){var cut=c.lastIndexOf(' ',180);queue.push(c.slice(0,cut>60?cut:180));c=c.slice(cut>60?cut:180);}if(c.trim())queue.push(c.trim());});
  var keep=setInterval(function(){if(speechSynthesis.speaking&&!speechSynthesis.paused)return;try{speechSynthesis.resume();}catch(e){}if(!speechSynthesis.speaking&&!speechSynthesis.pending)clearInterval(keep);},5000);
  window.__zevuUtter=[];
- queue.forEach(function(c){var u=new SpeechSynthesisUtterance(c);u.lang=(voice&&voice.lang)||'en-IN';if(voice)u.voice=voice;u.rate=1;u.pitch=1;u.onerror=function(e){if(e.error&&e.error!=='canceled'&&e.error!=='interrupted')toast('Speaker error: '+e.error+'. Tap the speaker again.');};window.__zevuUtter.push(u);speechSynthesis.speak(u);});
+ queue.forEach(function(c){var u=new SpeechSynthesisUtterance(c);u.lang=(voice&&voice.lang)||'en-IN';if(voice)u.voice=voice;u.rate=1;u.pitch=1;u.onerror=function(e){if(e.error==='canceled'||e.error==='interrupted')return;if(!u._r){u._r=1;var u2=new SpeechSynthesisUtterance(c);window.__zevuUtter.push(u2);speechSynthesis.speak(u2);}else toast('Speaker error: '+e.error+'. Check Chrome volume / TTS voice in phone Settings, then tap speaker again.');};window.__zevuUtter.push(u);speechSynthesis.speak(u);});
  try{speechSynthesis.resume();}catch(e){}
 }
 window.__zevuSpeak=speak;
