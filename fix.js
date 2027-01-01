@@ -72,10 +72,10 @@
     heads.forEach(function (h) { if (/connectors/i.test(h.textContent || '') && visible(h)) inConnectors = true; });
     if (!inConnectors) return;
     var names = Object.keys(ACCOUNTS);
-    document.querySelectorAll('div,li,section,article').forEach(function (card) {
-      if (!visible(card) || card.querySelector(':scope > a[data-zevu-add]')) return;
+    document.querySelectorAll('div,li,section,article,label').forEach(function (card) {
+      if (card.querySelector('a[data-zevu-add]')) return;
       var text = (card.textContent || '').replace(/\s+/g, ' ').trim();
-      if (text.length > 140) return;
+      if (text.length > 220) return;
       var key = names.find(function (k) {
         return new RegExp('(^|\\s)' + k.replace(/ /g, '\\s') + '(\\s|$)').test(text);
       });
@@ -84,7 +84,7 @@
       var childHas = Array.prototype.some.call(card.children, function (c) {
         return (c.textContent || '').indexOf(key) !== -1 && c.querySelector && c.querySelector('button,input');
       });
-      if (childHas && card.children.length > 2) return;
+      if (childHas && card.children.length > 4) return;
       if (!card.querySelector('button,input,[role="switch"]')) return;
       var a = document.createElement('a');
       a.dataset.zevuAdd = key;
@@ -123,7 +123,7 @@
     document.querySelectorAll('button,.msg,.bubble,.chat-item,.recent,span,div').forEach(function (el) {
       if (el.children.length && el.tagName !== 'BUTTON') return;
       var t = el.textContent || '';
-      var c = t.replace(/^(\s*[^\w\s]*\s*\[[^\]]*\]\s*)+/, '');
+      var c = t.replace(/^(\s*[^\w\s]*\s*)\[[^\]]*\]\s*/, '$1').replace(/\[.*$/, '').trim(); if (c.length < 3) c = 'Chat';
       if (c !== t) el.textContent = c;
     });
   }
