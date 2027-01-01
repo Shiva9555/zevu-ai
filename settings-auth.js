@@ -61,7 +61,23 @@ const css=document.createElement('style');css.textContent=`
 .zs-err{background:#4a2320;border:1px solid #7f3a33;color:#ffb4a6;border-radius:12px;padding:10px 13px;font-size:13.5px;margin:8px 0}
 .zs-ok{background:#123a2e;border:1px solid #1f6b52;color:#9fe8c8;border-radius:12px;padding:10px 13px;font-size:13.5px;margin:8px 0}
 .zs-note{color:#8e8e8e;font-size:12.5px;line-height:1.55}
-.zs-links a{color:#e8a184;font-weight:600;text-decoration:none;margin-right:14px;line-height:2.1}`;
+.zs-links a{color:#e8a184;font-weight:600;text-decoration:none;margin-right:14px;line-height:2.1}
+.zs-plan-card{background:#2a2a2a;border:1px solid #383838;border-radius:22px;padding:20px;margin-top:14px}
+.zs-plan-top{display:flex;justify-content:space-between;align-items:baseline}.zs-plan-top b{font-size:19px}.zs-plan-top span{color:#b4b4b4}
+.zs-plan-card p{color:#a8a8a8;margin:5px 0 14px}
+.zs-usage.blue{height:7px}.zs-usage.blue i{width:60%;background:#0a84ff}
+.zs-upgrade{display:block;border-top:1px solid #3d3d3d;margin-top:16px;padding-top:15px;color:#0a84ff;font-size:17px;font-weight:600;width:100%;text-align:left}
+.zs-group{border-radius:22px;background:#2a2a2a}
+.zs-row{padding:17px 18px}.zs-row b{font-size:16.5px;font-weight:550}
+.zs-logout{width:100%;text-align:left;background:#2a2a2a;border:1px solid #383838;border-radius:18px;padding:17px 18px;color:#ff453a;font-size:16.5px;font-weight:600;margin-top:14px}
+.zs-wa-status{display:inline-flex;gap:8px;align-items:center;background:#3a2a1a;color:#ffb86b;border-radius:999px;padding:6px 13px;font-weight:700;font-size:13px}
+.chan{cursor:pointer;width:100%;text-align:left}.chan:hover{background:#2a2a2a}.chan small{color:#8e8e8e;margin-left:auto;font-size:11px}.chan .cdot{background:#666!important}
+#waOverlay{display:none;position:fixed;inset:0;background:#171717;z-index:80;overflow-y:auto}
+#waOverlay.open{display:block}
+.wa-wrap{max-width:640px;margin:0 auto;padding:20px 18px 80px;text-align:center}
+.wa-icon{width:92px;height:92px;border-radius:28px;background:#25d366;display:grid;place-items:center;font-size:48px;margin:34px auto 18px}
+.wa-steps{text-align:left;background:#232323;border:1px solid #383838;border-radius:20px;padding:18px 20px;line-height:2;color:#d6d6d6;margin:22px 0}
+`;
 document.head.appendChild(css);
 
 function displayName(){const s=session();return s?s.name:(S.name||'Siva');}
@@ -96,73 +112,111 @@ function build(){
   const modal=ov.querySelector('.modal')||ov;
   const s=session();const name=displayName();
   const voices=('speechSynthesis' in window)?speechSynthesis.getVoices():[];
+  const reset=new Date();reset.setDate(reset.getDate()+((8-reset.getDay())%7||7));
+  const resetTxt=reset.toLocaleDateString('en-IN',{day:'numeric',month:'short'});
   modal.innerHTML=`<div class="zs-wrap">
   <div class="zs-head"><button class="zs-back" id="zs-close" aria-label="Back">‹</button><h2>Settings</h2></div>
-  <div class="zs-profile"><img src="jaddo-avatar.webp?v=3" alt="Jaddo">
+  <div class="zs-plan-card"><div class="zs-plan-top"><b>Free plan</b><span>60% used</span></div>
+    <p>Weekly limit resets on ${resetTxt}</p>
+    <div class="zs-usage blue"><i></i></div>
+    <button class="zs-upgrade" data-panel="wallet">Upgrade · ₹199/month</button></div>
+  <div class="zs-profile" style="margin-top:14px"><img src="jaddo-avatar.webp?v=3" alt="Jaddo">
     <div style="flex:1;min-width:0"><h3>${esc(s&&!s.guest?name:'KURUVA SIVA')}</h3>
-    <p>${s?(s.guest?'Guest mode':'Signed in · '+esc(s.email)):'Jaddo is your Zevu assistant'}</p>
-    <span class="zs-plan">Free plan</span>
-    <div class="zs-usage"><i></i></div><p style="margin-top:6px;font-size:12px">Free usage · resets daily</p></div></div>
-  <div class="zs-prices">
-    <div class="zs-price"><b>₹199</b><span>1 month</span></div>
-    <div class="zs-price"><b>₹499</b><span>3 months</span></div>
-    <div class="zs-price"><b>₹899</b><span>6 months</span></div>
-    <div class="zs-price best"><b>₹1,499</b><span>1 year · Best</span></div></div>
+    <p>${s?(s.guest?'Guest mode':'Signed in · '+esc(s.email)):'Jaddo is your Zevu assistant'}</p></div></div>
 
-  <div class="zs-sec">Account</div><div class="zs-group">
-    ${row('👤','Account',s?(s.guest?'Guest mode':'Signed in as '+esc(s.name)):'Sign in / Sign up','account')}
+  <div class="zs-sec"></div><div class="zs-group">
+    ${row('🔌','Connectors','','connectors')}
+    ${row('👛','Wallet','','wallet')}
+    ${row('🔑','Secure credentials store','','credentials')}
+    ${row('✋','Permissions','','permissions')}
+    ${row('💬','Messaging channels','','channels')}
+    ${row('📱','Devices','','devices')}
   </div>
-  <div class="zs-sec">Preferences</div><div class="zs-group">
-    ${row('🎨','Appearance','Theme, accent, text size','appearance')}
-    ${row('🔊','Voice','Speaker, mic, auto-speak','voice')}
-    ${row('🔔','Notifications','Daily jobs & reminders',null,sw('zs-notif',S.notifications!==false))}
+  <div class="zs-sec"></div><div class="zs-group">
+    ${row('🔔','Notifications','','notifications')}
+    ${row('🖌️','Appearance','','appearance')}
+    ${row('🌐','Browser','','browser')}
+    ${row('🎙️','Voice and avatar','','voice')}
+    ${row('🔐','App lock','','applock')}
+    ${row('🤖','Set as default assistant','','defaultassistant')}
+    ${row('🏠','Add to home screen','','homescreen')}
   </div>
-  <div class="zs-sec">Zevu</div><div class="zs-group">
-    ${row('🔌','Connectors','Gmail, Drive, Instagram & more','connectors')}
-    ${row('🧠','Memory','Chats saved on this device','memory')}
-    ${row('🔒','Privacy','Secure password & your data','privacy')}
+  <div class="zs-sec"></div><div class="zs-group">
+    ${row('🎁','Redeem referral code','','redeem')}
   </div>
-  <div class="zs-sec">Support</div><div class="zs-group">
-    ${row('💬','Help','How to use Jaddo','help')}
-    ${row('✦','About','Zevu AI by KURUVA SIVA','about')}
+  <div class="zs-sec"></div><div class="zs-group">
+    ${row('🔒','Data controls','','data')}
+    ${row('ⓘ','Report an issue','','report')}
+    ${row('🧭','Help and support','','help')}
+    ${row('⬇️','App updates','','updates')}
+    ${row('🛡️','Legal info','','legal')}
   </div>
-  <p class="zs-note" style="text-align:center;margin-top:22px">Zevu AI · Jaddo assistant · settings saved on this device</p>
+  <div class="zs-sec">Your account</div><div class="zs-group">
+    ${row('✦','Zevu Account','Password, security, personal details','account')}
+  </div>
+  <button class="zs-logout" id="zs-logout">Log out</button>
+  <p class="zs-note" style="text-align:center;margin-top:22px">Zevu AI by KURUVA SIVA · Jaddo assistant</p>
   </div>`;
 
   const P=id=>modal.querySelector('#panel-'+id);
   P('account').innerHTML=authHTML();
+  P('connectors').innerHTML=`<p class="zs-note">Connect opens the official site — sign-in stays there, Zevu never sees your password. Status: <b>Not connected in Zevu yet</b> (backend OAuth pending).</p>
+    <div class="zs-links">
+    <a target="_blank" rel="noopener" href="https://mail.google.com">✉️ Gmail ↗</a>
+    <a target="_blank" rel="noopener" href="https://drive.google.com">📁 Drive ↗</a>
+    <a target="_blank" rel="noopener" href="https://calendar.google.com">📅 Calendar ↗</a>
+    <a target="_blank" rel="noopener" href="https://www.instagram.com">📷 Instagram ↗</a>
+    <a target="_blank" rel="noopener" href="https://web.whatsapp.com/">💬 WhatsApp ↗</a>
+    <a target="_blank" rel="noopener" href="https://www.linkedin.com">💼 LinkedIn ↗</a>
+    <a target="_blank" rel="noopener" href="https://github.com">🐙 GitHub ↗</a></div>`;
+  P('wallet').innerHTML=`<p class="zs-note">Zevu Plus plans. Payment (Razorpay) setup pending — no money is taken here yet.</p>
+    <div class="zs-prices"><div class="zs-price"><b>₹199</b><span>1 month</span></div><div class="zs-price"><b>₹499</b><span>3 months</span></div><div class="zs-price"><b>₹899</b><span>6 months</span></div><div class="zs-price best"><b>₹1,499</b><span>1 year · Best</span></div></div>`;
+  P('credentials').innerHTML=`<p class="zs-note">🔒 Passwords are never shown in Zevu and never saved in plain text. Local account password is a salted hash on this device. Other sign-ins happen only on official sites / secure vault — never type a password into chat.</p>`;
+  P('permissions').innerHTML=`<label>Notifications</label>${sw('zs-notif',S.notifications!==false)}
+    <label>Enter to send</label>${sw('zs-enter',S.enterSend)}
+    <p class="zs-note">Mic and camera permission is asked by your browser only when you tap 🎙 or 📷.</p>`;
+  P('channels').innerHTML=`<p class="zs-note">WhatsApp channel status: <b>Not connected</b></p>
+    <button class="zs-btn" id="zs-open-wa">💬 Open WhatsApp channel</button>
+    <p class="zs-note">Tap Connect there to open WhatsApp Web and scan the QR code with your phone.</p>`;
+  P('devices').innerHTML=`<p class="zs-note">📱 This device · ${esc(navigator.platform||'Web')} · ${esc(navigator.userAgent.includes('Android')?'Android':navigator.userAgent.includes('iPhone')?'iPhone':'Browser')}<br>Chats and settings are saved on this device.</p>`;
+  P('notifications').innerHTML=`<label>Daily jobs & reminders</label>${sw('zs-notif2',S.notifications!==false)}
+    <p class="zs-note">Browser notification permission is asked separately by your browser.</p>
+    <button class="zs-btn ghost" id="zs-ask-notif">Enable browser notifications</button>`;
   P('appearance').innerHTML=`
     <label>Your name (Jaddo greeting)</label><input type="text" id="zs-setname" value="${esc(S.name)}">
     <label>Default model</label>${sel('zs-model',[['GPT','GPT'],['Claude','Claude'],['Gemini','Gemini'],['Llama','Llama']],S.model)}
     <label>Theme</label>${sel('zs-theme',[['dark','Dark'],['darker','Darker']],S.theme)}
     <label>Accent color</label>${sel('zs-accent',[['#2dd4bf','Teal'],['#f59e0b','Amber'],['#f472b6','Pink'],['#38bdf8','Sky'],['#a78bfa','Violet']],S.accent)}
     <label>Text size</label>${sel('zs-font',[['14','Small'],['16','Normal'],['18','Large'],['20','Extra large']],S.font)}
-    <label>Reduce motion</label>${sw('zs-motion',S.reduceMotion)}
-    <label>Enter to send</label>${sw('zs-enter',S.enterSend)}`;
+    <label>Reduce motion</label>${sw('zs-motion',S.reduceMotion)}`;
+  P('browser').innerHTML=`<p class="zs-note">Jaddo browser agent: opens official sites, prepares posts/forms, and asks your approval before submit. Real browser actions need the Zevu backend worker (pending) — nothing is submitted without you.</p>`;
   P('voice').innerHTML=`
+    <div style="display:flex;gap:12px;align-items:center"><img src="jaddo-avatar.webp?v=3" alt="Jaddo" style="width:56px;height:56px;border-radius:50%;object-fit:cover"><p class="zs-note">Jaddo avatar · pink assistant</p></div>
     <label>Speaker voice</label>${sel('zs-voice',[['','Auto (Indian English first)']].concat(voices.map(v=>[v.name,v.name+' · '+v.lang])),S.voice)}
     <label>Speaking speed</label><input type="range" id="zs-rate" min="0.6" max="1.6" step="0.1" value="${S.rate}">
     <label>Voice pitch</label><input type="range" id="zs-pitch" min="0.6" max="1.6" step="0.05" value="${S.pitch}">
     <label>Auto-speak replies</label>${sw('zs-auto',S.autoSpeak)}
     <label>Mic language</label>${sel('zs-lang',[['en-IN','English (India)'],['en-US','English (US)'],['te-IN','Telugu'],['hi-IN','Hindi'],['ta-IN','Tamil'],['kn-IN','Kannada'],['ml-IN','Malayalam']],S.micLang)}
     <div><button class="zs-btn ghost" id="zs-test-tts">🔊 Test speaker</button></div>`;
-  P('connectors').innerHTML=`<p class="zs-note">Connect opens the official site — sign-in stays there, Zevu never sees your password. Full in-app connection needs backend OAuth (pending).</p>
-    <div class="zs-links">
-    <a target="_blank" rel="noopener" href="https://mail.google.com">✉️ Gmail ↗</a>
-    <a target="_blank" rel="noopener" href="https://drive.google.com">📁 Drive ↗</a>
-    <a target="_blank" rel="noopener" href="https://calendar.google.com">📅 Calendar ↗</a>
-    <a target="_blank" rel="noopener" href="https://www.instagram.com">📷 Instagram ↗</a>
-    <a target="_blank" rel="noopener" href="https://web.whatsapp.com">💬 WhatsApp ↗</a>
-    <a target="_blank" rel="noopener" href="https://www.linkedin.com">💼 LinkedIn ↗</a>
-    <a target="_blank" rel="noopener" href="https://github.com">🐙 GitHub ↗</a></div>`;
+  P('applock').innerHTML=`<p class="zs-note">App lock uses your device lock (fingerprint/PIN) in the mobile app. In this web version, sign out from Your account to lock Zevu on this device.</p>`;
+  P('defaultassistant').innerHTML=`<p class="zs-note">Android: Settings → Apps → Default apps → Digital assistant app → choose Zevu (available after Play Store app install). Web version cannot set this.</p>`;
+  P('homescreen').innerHTML=`<p class="zs-note">Tap your browser menu (⋮) → <b>Add to Home screen / Install app</b>. Zevu icon will appear like an app.</p>
+    <button class="zs-btn ghost" id="zs-install">🏠 Install Zevu</button>`;
+  P('redeem').innerHTML=`<label>Referral code</label><input type="text" id="zs-redeem-code" placeholder="Enter code">
+    <button class="zs-btn" id="zs-redeem-go">Redeem</button><p class="zs-note" id="zs-redeem-msg"></p>`;
   let chatCount=0;try{chatCount=(JSON.parse(localStorage.getItem('zevu_chats_v2')||'[]')).length}catch(e){}
-  P('memory').innerHTML=`<p class="zs-note">${chatCount} saved chat${chatCount===1?'':'s'} on this device.</p>
+  P('data').innerHTML=`<p class="zs-note">${chatCount} saved chat${chatCount===1?'':'s'} on this device. Memory stays in your browser.</p>
     <button class="zs-btn ghost" id="zs-export">⬇ Export chats</button>
-    <button class="zs-btn danger" id="zs-clear">Clear recent chats</button>`;
-  P('privacy').innerHTML=`<p class="zs-note">🔒 Passwords are never shown in Zevu and never saved in plain text — local account uses a salted hash. Sign-in for Gmail/Drive/etc. happens only on official sites / secure vault. Chats, files and settings stay in your browser; PDFs are read on your device.</p>
+    <button class="zs-btn danger" id="zs-clear">Clear recent chats</button>
+    <div style="margin-top:10px"><a class="zs-btn ghost" href="privacy.html">Privacy policy</a></div>`;
+  P('report').innerHTML=`<p class="zs-note">Tell us what went wrong — Jaddo will note it in chat, or email support.</p>
+    <a class="zs-btn ghost" href="mailto:support@zevu.ai?subject=Zevu%20AI%20issue">✉️ Email support</a>`;
+  P('help').innerHTML=`<p class="zs-note">Ask Jaddo: “hello”, “who are you”, “pricing”, “jobs”, “connect Gmail”. Tap 🎙 to speak, 🔊 on a reply to listen, + to attach photos/files/PDF.</p>
+    <a class="zs-btn ghost" href="mailto:support@zevu.ai">✉️ Help and support</a>`;
+  P('updates').innerHTML=`<p class="zs-note">Zevu AI web · latest version loads on refresh.</p>
+    <button class="zs-btn ghost" id="zs-update">⬇️ Check for updates</button>`;
+  P('legal').innerHTML=`<p class="zs-note">Zevu AI by <b>KURUVA SIVA</b>. Assistant: Jaddo. Plans ₹199/₹499/₹899/₹1,499.</p>
     <a class="zs-btn ghost" href="privacy.html">Privacy policy</a>`;
-  P('help').innerHTML=`<p class="zs-note">Ask Jaddo: “hello”, “who are you”, “pricing”, “jobs”, “connect Gmail”. Tap 🎙 to speak, 🔊 on a reply to listen, + to attach photos/files/PDF.</p>`;
-  P('about').innerHTML=`<p class="zs-note">Zevu AI by <b>KURUVA SIVA</b> · Assistant: Jaddo (pink) · Logo: spark ✦<br>Zevu Plus ₹199/month · ₹499/3 months · ₹899/6 months · ₹1,499/year</p>`;
 
   /* expand rows */
   modal.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>{
@@ -186,14 +240,31 @@ function build(){
   const tog=(id,key)=>{const el=modal.querySelector('#'+id);if(el)el.onclick=e=>{e.stopPropagation();
     S[key]=!S[key];el.classList.toggle('on',S[key]);saveS();
     document.body.classList.toggle('j-reduce',!!S.reduceMotion);}};
-  tog('zs-motion','reduceMotion');tog('zs-auto','autoSpeak');tog('zs-enter','enterSend');tog('zs-notif','notifications');
+  tog('zs-motion','reduceMotion');tog('zs-auto','autoSpeak');tog('zs-enter','enterSend');tog('zs-notif','notifications');tog('zs-notif2','notifications');
+
+  const lo=modal.querySelector('#zs-logout');if(lo)lo.onclick=()=>{
+    if(session()){store.del('zevu_session_v1');authMode='in';authMsg='Logged out. See you soon!';build();openPanel('account');syncProfile();}
+    else{build();openPanel('account');}};
+  const owa=modal.querySelector('#zs-open-wa');if(owa)owa.onclick=()=>openWhatsApp();
+  const rd=modal.querySelector('#zs-redeem-go');if(rd)rd.onclick=()=>{
+    const code=(modal.querySelector('#zs-redeem-code').value||'').trim().toUpperCase();
+    const msg=modal.querySelector('#zs-redeem-msg');
+    if(code.length<4){msg.textContent='⚠️ Enter a valid referral code.';return;}
+    store.set('zevu_referral',code);msg.textContent='✅ Code saved: '+code+' — benefit applies when payments go live.';};
+  const inst=modal.querySelector('#zs-install');if(inst)inst.onclick=async()=>{
+    if(window.__zevuInstall){window.__zevuInstall.prompt();}
+    else alert('Browser menu (⋮) → Add to Home screen / Install app');};
+  const upd=modal.querySelector('#zs-update');if(upd)upd.onclick=()=>location.reload(true);
+  const an=modal.querySelector('#zs-ask-notif');if(an)an.onclick=async()=>{
+    if('Notification' in window){const r=await Notification.requestPermission();an.textContent='Notifications: '+r;}
+    else an.textContent='Notifications not supported here';};
   const tts=modal.querySelector('#zs-test-tts');if(tts)tts.onclick=()=>{
     if('speechSynthesis' in window){speechSynthesis.cancel();
       speechSynthesis.speak(new SpeechSynthesisUtterance('Hello '+displayName()+'! I am Jaddo, your Zevu assistant.'));}};
   const ex=modal.querySelector('#zs-export');if(ex)ex.onclick=()=>{
     const u=URL.createObjectURL(new Blob([localStorage.getItem('zevu_chats_v2')||'[]'],{type:'application/json'}));
     const a=document.createElement('a');a.href=u;a.download='zevu-chats.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),2000);};
-  const cl=modal.querySelector('#zs-clear');if(cl)cl.onclick=()=>{localStorage.removeItem('zevu_chats_v2');build();openPanel('memory');};
+  const cl=modal.querySelector('#zs-clear');if(cl)cl.onclick=()=>{localStorage.removeItem('zevu_chats_v2');build();openPanel('data');};
 
   /* auth wiring */
   const reopen=()=>{build();openPanel('account');syncProfile();};
@@ -241,6 +312,38 @@ document.addEventListener('click',e=>{
   const t=e.target.closest&&e.target.closest('#openSettings,#tabSettings');
   if(t){e.preventDefault();e.stopPropagation();openSettings();}
 },true);
-build();syncProfile();
-window.ZevuSettings={open:openSettings,build};
+
+function openWhatsApp(){
+  let ov=$('#waOverlay');
+  if(!ov){ov=document.createElement('div');ov.id='waOverlay';document.body.appendChild(ov);}
+  const scanned=store.get('zevu_wa_scanned',false);
+  ov.innerHTML=`<div class="wa-wrap">
+    <div class="zs-head"><button class="zs-back" id="wa-close" aria-label="Back">‹</button><h2>WhatsApp</h2></div>
+    <div class="wa-icon">💬</div>
+    <h2 style="margin:0 0 8px">WhatsApp channel</h2>
+    <span class="zs-wa-status">● Not connected</span>
+    <p class="zs-note" style="margin-top:14px">${scanned?'QR scan noted on this device. Zevu backend verification is still pending, so status stays <b>Not connected</b> — no fake connected tick.':'Connect WhatsApp so Jaddo can message you there. Backend verification is pending, so status stays honest: <b>Not connected</b> until it is live.'}</p>
+    <div class="wa-steps"><b>How to connect</b><br>
+    1. Tap <b>Connect WhatsApp</b> below — WhatsApp Web opens.<br>
+    2. On your phone: WhatsApp → ⋮ → <b>Linked devices</b> → <b>Link a device</b>.<br>
+    3. Scan the QR code shown on WhatsApp Web.<br>
+    4. Come back here and tap “I scanned the QR code”.</div>
+    <a class="zs-btn" style="background:#25d366;color:#06281a" target="_blank" rel="noopener" href="https://web.whatsapp.com/">💬 Connect WhatsApp ↗</a>
+    <button class="zs-btn ghost" id="wa-scanned">I scanned the QR code</button>
+    <p class="zs-note" style="margin-top:16px">Sign-in and QR scan happen only on official WhatsApp. Zevu never sees your WhatsApp password or OTP.</p>
+  </div>`;
+  ov.classList.add('open');
+  ov.querySelector('#wa-close').onclick=()=>ov.classList.remove('open');
+  ov.querySelector('#wa-scanned').onclick=()=>{store.set('zevu_wa_scanned',true);openWhatsApp();};
+}
+function wireWhatsAppChannel(){
+  const chan=document.querySelector('.chan');if(!chan||chan.dataset.wired)return;
+  chan.dataset.wired='1';chan.setAttribute('role','button');chan.title='WhatsApp channel — Not connected';
+  chan.innerHTML='💬 WhatsApp<small>Not connected</small><span class="cdot"></span>';
+  chan.onclick=()=>{openWhatsApp();const side=$('#side');if(side)side.classList.remove('open');
+    const sc=$('#scrim');if(sc)sc.classList.remove('on');};
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__zevuInstall=e;});
+build();syncProfile();wireWhatsAppChannel();
+window.ZevuSettings={open:openSettings,build,openWhatsApp};
 })();
