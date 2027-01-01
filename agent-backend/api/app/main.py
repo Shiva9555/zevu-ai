@@ -62,3 +62,8 @@ def get_task(task_id: uuid.UUID):
         raise HTTPException(status_code=404, detail="task not found")
     row["id"] = str(row["id"])
     return row
+
+
+from .approvals import router as approvals_router
+
+app.include_router(approvals_router)
