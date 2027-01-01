@@ -77,7 +77,7 @@ class GeminiProvider(Provider):
     name = "gemini"
     # Current models first; env GEMINI_MODEL overrides the first choice.
     # Fast path: flash-lite first, ONE fallback only. No retry chain.
-    models = ("gemini-flash-latest", "gemini-2.5-flash")
+    models = ("gemini-3-flash-preview", "gemini-2.5-flash")
     # OpenAI-compatible endpoint. New AQ.-style Gemini keys can 404 on the
     # native generateContent endpoint with x-goog-api-key; Bearer auth on
     # this endpoint works for both AQ. and older keys.

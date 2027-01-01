@@ -178,7 +178,7 @@ async def _gemini_intent(msg):
         async with httpx.AsyncClient(timeout=8) as c:
             r=await c.post("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
                 headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"},
-                json={"model":"gemini-flash-latest","messages":[{"role":"user","content":prompt}],"temperature":0})
+                json={"model":"gemini-3-flash-preview","messages":[{"role":"user","content":prompt}],"temperature":0})
         if r.status_code!=200: return None
         t=r.json()["choices"][0]["message"]["content"]
         t=re.search(r"\{.*\}",t,re.S).group(0)
