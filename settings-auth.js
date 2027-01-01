@@ -235,7 +235,8 @@ function build(){
   /* controls wired to same settings store */
   const bind=(id,key,cast)=>{const el=modal.querySelector('#'+id);if(el)el.onchange=()=>{S[key]=cast?cast(el.value):el.value;saveS();
     document.documentElement.style.setProperty('--j-accent',S.accent);
-    document.body.classList.toggle('j-reduce',!!S.reduceMotion);}};
+    document.body.classList.toggle('j-reduce',!!S.reduceMotion);
+    if(window.SriVoice)SriVoice.refresh();}};
   bind('zs-setname','name');bind('zs-theme','theme');bind('zs-accent','accent');
   bind('zs-font','font',Number);bind('zs-bg','bg');bind('zs-voice','voice');bind('zs-lang','micLang');
   bind('zs-rate','rate',Number);bind('zs-assistant','assistant');bind('zs-avatar','avatar');bind('zs-pitch','pitch',Number);
@@ -243,7 +244,8 @@ function build(){
     $$('#modelLabel,#modelLabel2').forEach(e=>e.textContent=S.model);};
   const tog=(id,key)=>{const el=modal.querySelector('#'+id);if(el)el.onclick=e=>{e.stopPropagation();
     S[key]=!S[key];el.classList.toggle('on',S[key]);saveS();
-    document.body.classList.toggle('j-reduce',!!S.reduceMotion);}};
+    document.body.classList.toggle('j-reduce',!!S.reduceMotion);
+    if(key==='wakeWord'&&window.SriVoice)SriVoice.setWake(S.wakeWord,true);}};
   tog('zs-motion','reduceMotion');tog('zs-wake','wakeWord');tog('zs-auto','autoSpeak');tog('zs-enter','enterSend');tog('zs-notif','notifications');tog('zs-notif2','notifications');
 
   const lo=modal.querySelector('#zs-logout');if(lo)lo.onclick=()=>{
