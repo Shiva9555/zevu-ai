@@ -1,4 +1,4 @@
-/* Zevu AI v2.3 — reference background: dark top, blue gradient bottom, spark hero */
+/* Zevu AI v3.0 Generative — browser panel, connectors, apply inline: dark top, blue gradient bottom, spark hero */
 (function(){
 const css=document.createElement('style');css.textContent=`
 body{background:#05070d!important}
@@ -26,12 +26,12 @@ body::after{content:'';position:fixed;inset:auto 0 0 0;height:46vh;z-index:-1;po
 .zv2chips button{background:#ffffff12;border:1px solid #ffffff26;color:#eee;border-radius:999px;padding:8px 13px;font-size:12.5px;cursor:pointer}
 .zv2chips button{background:rgba(8,14,32,.66);backdrop-filter:blur(10px)}.zv2chips button:hover{background:#1248d8aa;border-color:#38bdf8}`;
 document.head.appendChild(css);
-const badge=document.createElement('div');badge.className='zv2badge';badge.textContent='Zevu AI v2.3 · checking live status…';document.body.appendChild(badge);
+const badge=document.createElement('div');badge.className='zv2badge';badge.textContent='Zevu AI v3.0 · checking live status…';document.body.appendChild(badge);
 fetch('https://zevu-ai.onrender.com/health').then(r=>r.json()).then(h=>{
  const conn=(h.connectors||[]).filter(c=>c.status&&c.status!=='not_configured').length;
- badge.textContent='Zevu AI v2.3 · '+(h.aiConfigured?'Gemini live ✓':'AI key pending')+' · worker '+(h.browserWorkerConfigured?'live ✓':'pending')+' · connectors '+conn+' connected';
+ badge.textContent='Zevu AI v3.0 · '+(h.aiConfigured?'Gemini live ✓':'AI key pending')+' · worker '+(h.browserWorkerConfigured?'live ✓':'pending')+' · connectors '+conn+' connected';
  window.ZevuHealth=h;
-}).catch(()=>{badge.textContent='Zevu AI v2.3 · backend waking up…';});
+}).catch(()=>{badge.textContent='Zevu AI v3.0 · backend waking up…';});
 function chips(){
  const home=document.querySelector('#home');if(!home||home.querySelector('.zv2chips'))return;
  const wrap=document.createElement('div');wrap.className='zv2chips';
@@ -71,6 +71,53 @@ async function runTask(goal,connected){
   render(t,t.status==='needs_connector'?'Connect the app to send directly — draft ready to copy.':'');
  }catch(e){card.innerHTML='<b>Zevu Task</b> · '+String(e.message||e)+' <button onclick="this.parentElement.remove()" style="float:right;background:none;border:0;color:#94a3b8;cursor:pointer">✕</button>';}
 }
+
+// ---- v3 Browser panel: live status + connectors connect + apply inline ----
+const panelCss=document.createElement('style');panelCss.textContent=`
+.zv3btn{position:fixed;right:12px;bottom:126px;z-index:55;background:linear-gradient(135deg,#1248d8,#7c3aed);color:#fff;border:1px solid #ffffff44;border-radius:999px;padding:10px 16px;font-weight:700;cursor:pointer;box-shadow:0 10px 30px #1248d866}
+.zv3panel{position:fixed;right:12px;top:76px;bottom:180px;z-index:56;width:min(380px,94vw);overflow:auto;background:rgba(8,12,28,.92);border:1px solid #38bdf855;border-radius:20px;padding:16px;color:#eef2ff;backdrop-filter:blur(18px);box-shadow:0 24px 60px #000c;display:none}
+.zv3panel.open{display:block;animation:zv3in .25s ease}@keyframes zv3in{from{transform:translateX(24px);opacity:0}}
+.zv3panel h3{margin:0 0 4px;font-size:18px}.zv3panel p{color:#aebadd;font-size:12.5px;margin:0 0 12px;line-height:1.5}
+.zv3row{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #ffffff1c;border-radius:14px;margin:8px 0;background:#ffffff08}
+.zv3row b{font-size:13.5px}.zv3row small{display:block;color:#93a4cf;font-size:11.5px}
+.zv3dot{width:9px;height:9px;border-radius:50%;background:#f59e0b;flex:0 0 9px}.zv3dot.on{background:#22c55e;box-shadow:0 0 10px #22c55e}
+.zv3row button{margin-left:auto;background:#1248d8;color:#fff;border:0;border-radius:999px;padding:7px 12px;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap}
+.zv3row button:disabled{background:#334155;cursor:default}
+.zv3apply{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.zv3apply input{background:#0b1226;color:#fff;border:1px solid #ffffff2a;border-radius:12px;padding:10px;font:inherit;font-size:13px;min-width:0}
+.zv3apply button{grid-column:1/-1;background:linear-gradient(135deg,#f472b6,#7c3aed);color:#fff;border:0;border-radius:12px;padding:11px;font-weight:800;cursor:pointer}
+.zv3x{float:right;background:none;border:0;color:#aebadd;font-size:18px;cursor:pointer}`;
+document.head.appendChild(panelCss);
+const API3='https://zevu-ai.onrender.com';
+const pbtn=document.createElement('button');pbtn.className='zv3btn';pbtn.textContent='🌐 Browser';pbtn.setAttribute('aria-label','Open Zevu browser panel');
+const panel=document.createElement('aside');panel.className='zv3panel';panel.setAttribute('aria-label','Zevu browser panel');
+panel.innerHTML='<button class="zv3x" aria-label="Close panel">✕</button><h3>🌐 Zevu Browser</h3><p>Live status check chesthunna…</p>';
+document.body.append(pbtn,panel);
+pbtn.onclick=()=>{panel.classList.toggle('open');if(panel.classList.contains('open'))refreshPanel();};
+panel.querySelector('.zv3x').onclick=()=>panel.classList.remove('open');
+const CONN3=[['gmail','✉️ Gmail'],['drive','📁 Drive'],['calendar','📅 Calendar'],['instagram','📸 Instagram'],['linkedin','💼 LinkedIn'],['whatsapp','💬 WhatsApp'],['github','🐙 GitHub']];
+async function refreshPanel(){
+ panel.querySelector('p').textContent='Live status check chesthunna…';
+ let h=null;try{h=await (await fetch(API3+'/health')).json();window.ZevuHealth=h;}catch(e){}
+ const st={};(h&&h.connectors||[]).forEach(c=>st[c.id]=c.status);
+ const row=(on,name,sub,btn)=>'<div class="zv3row"><span class="zv3dot'+(on?' on':'')+'"></span><div><b>'+name+'</b><small>'+sub+'</small></div>'+(btn||'')+'</div>';
+ panel.innerHTML='<button class="zv3x" aria-label="Close panel">✕</button><h3>🌐 Zevu Browser v3</h3><p>'+(h?'Backend live · '+(h.aiConfigured?'Gemini ✓':'AI key pending')+' · worker '+(h.browserWorkerConfigured?'live ✓':'pending'):'Backend waking up… refresh chey.')+'<br>Direct post/send ki connector connect kavali — draft + approval eppudu untundi.</p>'
+  +row(!!(h&&h.aiConfigured),'✦ Gemini AI',h&&h.aiConfigured?'Live replies working':'Key pending')
+  +row(!!(h&&h.browserWorkerConfigured),'🌐 Browser worker',h&&h.browserWorkerConfigured?'Live · reachable':'Pending')
+  +CONN3.map(([id,name])=>{const s=st[id]||'not_configured';const on=s!=='not_configured';
+    return row(on,name,on?s.replace(/_/g,' '):'Keys pending — connect cheyyalante setup kavali',
+      '<button data-conn="'+id+'" '+(on?'':'disabled title="OAuth keys Render lo save cheyyali"')+'>'+(on?'Connect':'Keys pending')+'</button>');}).join('')
+  +'<h3 style="margin-top:16px">💼 Apply inline</h3><div class="zv3apply"><input id="zv3co" placeholder="Company (TCS)"><input id="zv3role" placeholder="Role (Data Scientist)"><button id="zv3go">Draft application →</button></div>'
+  +'<div class="zv3row" style="margin-top:12px"><div><b>↻ Refresh status</b><small>Health malli check chey</small></div><button id="zv3ref">Refresh</button></div>';
+ panel.querySelector('.zv3x').onclick=()=>panel.classList.remove('open');
+ panel.querySelector('#zv3ref').onclick=refreshPanel;
+ panel.querySelectorAll('[data-conn]').forEach(b=>b.onclick=()=>window.open(API3+'/api/connectors/'+b.dataset.conn+'/start','_blank','noopener'));
+ panel.querySelector('#zv3go').onclick=()=>{const co=panel.querySelector('#zv3co').value.trim()||'TCS',role=panel.querySelector('#zv3role').value.trim()||'Data Scientist';
+   panel.classList.remove('open');
+   if(window.ZevuAgent&&window.ZevuAgent.runCommand)window.ZevuAgent.runCommand('Apply for a job '+co+' '+role);};
+}
+window.ZevuBrowser={open:()=>{panel.classList.add('open');refreshPanel();},refresh:refreshPanel};
+
 window.ZevuTasks={run:runTask};
-window.ZevuVersion='2.2.0';
+window.ZevuVersion='3.0.0';
 })();

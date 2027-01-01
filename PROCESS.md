@@ -47,3 +47,9 @@ keys + store money matrame kavali — code tho ravu, fake ga cheppamu.
 - Model router ordered fallback + telemetry (provider_used/model_used/fallback_used/attempts): Gemini live first (env key), Claude/ChatGPT when keys added, honest local template fallback. No fake Muse API.
 - needs_connector keeps draft ready to copy; approve blocked until connected. Commit = approved+recorded, submitted:false, open official site.
 - Frontend approval card (zevu-v2.js): status, model/fallback, attempts, hash, Approve/Cancel. Chip: Task loop apply TCS.
+
+## v3.0 Generative (2027-01-01)
+- Browser panel: live Gemini/worker/connector status, refresh
+- Connectors connect buttons (OAuth start; keys pending honest disabled)
+- Apply inline form in panel -> inline draft card
+- Generative blue design, badge v3.0
