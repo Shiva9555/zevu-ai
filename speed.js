@@ -6,7 +6,7 @@ var TIMEOUT=8000, origFetch=window.fetch.bind(window);
 var svg="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#0f766e'/><stop offset='.55' stop-color='#083f3a'/><stop offset='1' stop-color='#021f1c'/></linearGradient><linearGradient id='z' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#fef3c7'/><stop offset='.5' stop-color='#f59e0b'/><stop offset='1' stop-color='#b45309'/></linearGradient></defs><rect width='512' height='512' rx='112' fill='url(#g)'/><rect x='18' y='18' width='476' height='476' rx='96' fill='none' stroke='#f59e0b' stroke-opacity='.55' stroke-width='6'/><path d='M132 128h248v44L212 340h176v44H132v-44l168-168H132z' fill='url(#z)'/></svg>";
 var icon='data:image/svg+xml,'+encodeURIComponent(svg);
 ['icon','apple-touch-icon','shortcut icon'].forEach(function(rel){var l=document.querySelector("link[rel='"+rel+"']")||document.createElement('link');l.rel=rel;l.type='image/svg+xml';l.href=icon;document.head.appendChild(l);});
-var st=document.createElement('style');st.textContent='.ava{background:linear-gradient(135deg,#0f766e,#021f1c)!important;color:#fbbf24!important;border:2px solid #f59e0b;font-weight:900;box-shadow:0 4px 18px rgba(245,158,11,.45)}';document.head.appendChild(st);
+var st=document.createElement('style');st.textContent='.ava,.mark{background:linear-gradient(135deg,#0f766e,#021f1c)!important;color:#fbbf24!important;border:2px solid #f59e0b;font-weight:900;box-shadow:0 4px 18px rgba(245,158,11,.45)}';document.head.appendChild(st);
 /* preconnect so first reply skips DNS/TLS */
 ['https://text.pollinations.ai','https://api.llm7.io'].forEach(function(h){var l=document.createElement('link');l.rel='preconnect';l.href=h;l.crossOrigin='anonymous';document.head.appendChild(l);});
 /* default to instant display (typing animation alone added ~10-20s) */
@@ -71,7 +71,7 @@ document.addEventListener('click',function(e){
  if(!SR){toast('Voice input needs Chrome or Edge. In Chrome: tap the lock icon in the address bar > Site settings > Microphone > Allow, then reload.',9000);return;}
  function start(){
   var r=new SR();r.lang='en-IN';r.interimResults=true;r.continuous=false;
-  var inp=document.querySelector('#inp');b.textContent='🔴';toast('Listening… speak now',3000);
+  var inp=document.querySelector('#input,#inp');b.textContent='🔴';toast('Listening… speak now',3000);
   r.onresult=function(ev){var t='';for(var i=0;i<ev.results.length;i++)t+=ev.results[i][0].transcript;if(inp){inp.value=t;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.focus();}};
   r.onerror=function(ev){b.textContent='🎤';
     if(ev.error==='not-allowed'||ev.error==='service-not-allowed')toast('Microphone blocked. Fix: tap the lock/tune icon left of the address > Site settings > Microphone > Allow, then reload this page. Also check phone Settings > Apps > Chrome > Permissions > Microphone.',12000);
