@@ -3,7 +3,10 @@
 ## Before stores
 - [ ] Backend deployed (Render) with `GEMINI_API_KEY` set in Environment
 - [ ] Privacy policy URL live (`privacy.html`)
-- [ ] App icon (pink Jaddo avatar), screenshots (8 store pictures), descriptions ready
+- [x] Store listing copy + 8 screenshot captions ready (`publish/store-listing.md`)
+- [x] Data safety / privacy labels draft (`publish/data-safety.md`)
+- [ ] App icon final + 8 screenshot pictures exported 1080×1920
+- [ ] Real support email mailbox (placeholder vaddu)
 - [ ] Test login, chat, voice, image, approval, payment on a real phone
 
 ## Google Play Store
