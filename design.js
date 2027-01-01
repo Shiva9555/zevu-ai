@@ -1,5 +1,18 @@
 // Zevu A-Z Muse-style design: sidebar tabs, Jaddo center, bottom pill, connectors/settings
 (function(){
+const DEFAULT_BACKEND='https://zevu-ai.onrender.com';
+function fixBackendUrl(v){
+ const raw=String(v||'').trim().replace(/\/+$/,'');
+ if(!raw)return{url:DEFAULT_BACKEND,fixed:true,reason:'empty'};
+ let u;try{u=new URL(/^https?:\/\//i.test(raw)?raw:'https://'+raw);}catch(e){return{url:DEFAULT_BACKEND,fixed:true,reason:'invalid'};}
+ if(/(^|\.)github\.io$/i.test(u.hostname))return{url:DEFAULT_BACKEND,fixed:true,reason:'github.io is the frontend, not backend'};
+ if(!/^https?:$/.test(u.protocol))return{url:DEFAULT_BACKEND,fixed:true,reason:'invalid'};
+ return{url:u.origin,fixed:u.origin!==raw,reason:u.origin!==raw?'cleaned':''};
+}
+if(typeof module!=='undefined'&&module.exports)module.exports={fixBackendUrl,DEFAULT_BACKEND};
+if(typeof document==='undefined')return;
+// Auto-fix a previously saved wrong URL (e.g. github.io frontend) on load
+try{const cur=localStorage.getItem('zevu_backend');const f=fixBackendUrl(cur);if(cur!==f.url)localStorage.setItem('zevu_backend',f.url);}catch(e){}
 const css=document.createElement('style');css.textContent=`
 .side{border-right:1px solid #ffffff14;background:#171717}
 .side button.active,.side button.on{background:#ffffff1a!important;color:#fff}
@@ -22,9 +35,10 @@ function open(kind){
  $('#zvTitle').textContent=kind==='settings'?'Settings':'Connectors';
  $('#zvSub').textContent=kind==='settings'?'Backend and preferences for Zevu.':'Connect opens the official site. Sign-in stays there — Zevu never sees or shows your password. Not connected inside Zevu until backend OAuth is set up.';
  if(kind==='settings'){
-  $('#zvBody').innerHTML='<div class="zv-row"><div><b>👤 KURUVA SIVA</b><div style="opacity:.7;font-size:13px">Zevu Plus ₹199/month · ₹499/3m · ₹899/6m · ₹1,499/year</div></div><span>Free</span></div><div class="zv-row"><div><b>🔒 Secure password</b><div style="opacity:.7;font-size:13px">Passwords are never shown. Sign-in only on official sites / secure vault.</div></div></div><label>Render backend URL<input id="zvBackend" placeholder="https://zevu-ai.onrender.com" value="'+(localStorage.getItem('zevu_backend')||'')+'"></label><button class="zv-btn" id="zvSave">Save</button> <button class="zv-btn off" id="zvTest">Test /api/health</button><p id="zvStatus"></p>';
-  $('#zvSave').onclick=()=>{localStorage.setItem('zevu_backend',$('#zvBackend').value.trim().replace(/\/$/,''));$('#zvStatus').textContent='Saved.';};
-  $('#zvTest').onclick=async()=>{const base=($('#zvBackend').value.trim()||location.origin).replace(/\/$/,'');$('#zvStatus').textContent='Checking '+base+'/api/health ...';try{const r=await fetch(base+'/api/health');$('#zvStatus').textContent='Backend: '+r.status+' '+(await r.text()).slice(0,160);}catch(e){$('#zvStatus').textContent='Not reachable yet - deploy on Render first, then paste its URL.';}};
+  $('#zvBody').innerHTML='<div class="zv-row"><div><b>👤 KURUVA SIVA</b><div style="opacity:.7;font-size:13px">Zevu Plus ₹199/month · ₹499/3m · ₹899/6m · ₹1,499/year</div></div><span>Free</span></div><div class="zv-row"><div><b>🔒 Secure password</b><div style="opacity:.7;font-size:13px">Passwords are never shown. Sign-in only on official sites / secure vault.</div></div></div><label>Render backend URL<input id="zvBackend" placeholder="https://zevu-ai.onrender.com" value="'+fixBackendUrl(localStorage.getItem('zevu_backend')).url+'"></label><button class="zv-btn" id="zvSave">Save</button> <button class="zv-btn off" id="zvTest">Test /api/health</button><p id="zvStatus"></p>';
+  const applyFix=()=>{const f=fixBackendUrl($('#zvBackend').value);$('#zvBackend').value=f.url;try{localStorage.setItem('zevu_backend',f.url);}catch(e){}return f;};
+  $('#zvSave').onclick=()=>{const f=applyFix();$('#zvStatus').textContent=f.fixed?'Auto-fixed ('+f.reason+') — saved '+f.url:'Saved '+f.url;};
+  $('#zvTest').onclick=async()=>{const f=applyFix();const base=f.url;$('#zvStatus').textContent=(f.fixed?'Auto-fixed ('+f.reason+'). ':'')+'Checking '+base+'/api/health ...';try{const r=await fetch(base+'/api/health');const t=await r.text();let d=null;try{d=JSON.parse(t);}catch(e){} $('#zvStatus').textContent=d&&d.ok?('Backend live ✓ Gemini '+(d.aiConfigured?'on':'off')+' · worker '+(d.browserWorker&&d.browserWorker.reachable?'live':'pending')):('Backend: '+r.status+' — not healthy yet, wait for Render deploy.');}catch(e){$('#zvStatus').textContent='Not reachable yet — Render free instance waking up, retry in 50s.';}};
  }else{
   $('#zvBody').innerHTML=conns.map(c=>'<div class="zv-row"><div><b>'+c[0]+'</b><div style="opacity:.7;font-size:13px">'+c[1]+' · Not connected in Zevu yet</div></div><a class="zv-btn off" style="text-decoration:none" target="_blank" rel="noopener" href="'+c[2]+'">Connect</a></div>').join('');
  }
