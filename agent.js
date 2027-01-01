@@ -293,6 +293,7 @@ function parseCommand(raw){
   const q=text.toLowerCase().replace(/\blinked\s+in\b/g,'linkedin').replace(/\bwhats\s+app\b/g,'whatsapp')
     .replace(/\b(opean|opan|opne|oppan|openn)\b/g,'open').replace(/\b(broswer|broser|bowser|brower)\b/g,'browser')
     .replace(/\b(youtub|you\s*tube)\b/g,'youtube').replace(/\binsta\b/g,'instagram')
+    .replace(/\bwww\./g,'').replace(/\b(youtube|google|linkedin|instagram|whatsapp|github|facebook|naukri|indeed|chatgpt|gemini|claude|gmail|x|twitter)\.(com|in|ai)\b/g,'$1')
     .replace(/[?.!]+$/,'').trim();
   // Strict: normal questions always go to chat, never create a draft card.
   if(/^(explain|what|how|why|when|where|who|which|describe|define|tell me|meaning|difference|complete sense)\b/.test(q))return null;
@@ -306,6 +307,9 @@ function parseCommand(raw){
   const openM=q.match(new RegExp('^(please\\s+)?(?:open\\s+(?:the\\s+)?(?:browser\\s+)?|browser\\s+open\\s+(?:the\\s+)?)('+siteNames+')\\b'))
     ||q.match(new RegExp('^('+siteNames+')\\s+open\\b'));
   if(openM){const s=OPEN_SITES[openM[2]||openM[1]];return {kind:'open',platform:s[0],dest:s[1]};}
+  // Bare site name: "youtube", "google bro", "linkedin.com" -> direct open
+  const bareM=q.match(new RegExp('^('+siteNames+')(\\s+(bro|yaa|please|chey|cheyyi|open))*$'));
+  if(bareM){const s=OPEN_SITES[bareM[1]];return {kind:'open',platform:s[0],dest:s[1]};}
   if(/^(please\s+)?(open\s+browser|browser\s+open|browser)(\s+(chey|cheyyi|bro|yaa|please))?$/.test(q))
     return {kind:'browser',platform:'Zevu Browser'};
   // Mail reply / email draft
