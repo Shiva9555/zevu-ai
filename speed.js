@@ -87,3 +87,6 @@ document.addEventListener('click',function(e){
 
 /* Load Zevu agent layer: connectors, voice auto-send+speak, code fix, agent actions */
 (function(){var s=document.createElement('script');s.src='agent.js?v=1';s.defer=true;document.body.appendChild(s);})();
+
+/* Load Jaddo 3D orbit + tabs + media tools */
+(function(){var s=document.createElement('script');s.src='orbit.js?v=1';s.defer=true;document.body.appendChild(s);})();
