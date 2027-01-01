@@ -1,19 +1,57 @@
-"""Async AI router with pluggable adapters + automatic fallback. Mock mode needs no keys."""
+"""Async AI router with pluggable adapters + automatic fallback. Mock mode needs no keys.
+
+Security: API keys are sent only in headers, never in URLs. Errors returned
+to clients are short generic codes only -- no URLs, keys, or provider bodies.
+"""
 import os
+
 try:
     import httpx
 except ImportError:
     httpx = None
 
-SYSTEM = "You are Zevu AI, Kuruva Siva's personal agent. Reply in simple English. Be accurate. External actions need approval first."
+SYSTEM = (
+    "You are Zevu AI, Kuruva Siva's personal agent. Reply in simple English. "
+    "Be accurate. External actions need approval first."
+)
+
+
+class ProviderError(RuntimeError):
+    """Generic, client-safe provider error code (no secrets, no URLs)."""
+
+
+def _code_for_status(status: int) -> str:
+    if status in (401, 403):
+        return "auth_error"
+    if status == 404:
+        return "model_error"
+    if status == 429:
+        return "rate_limited"
+    if status >= 500:
+        return "provider_unavailable"
+    return "request_error"
+
+
+def _safe_code(exc: Exception) -> str:
+    if isinstance(exc, ProviderError):
+        return str(exc)
+    if httpx is not None and isinstance(exc, httpx.HTTPStatusError):
+        return _code_for_status(exc.response.status_code)
+    if httpx is not None and isinstance(exc, httpx.TimeoutException):
+        return "timeout"
+    return "provider_error"
+
 
 class Provider:
     name = "base"
+
     async def complete(self, message: str, memory: str = "") -> str:
         raise NotImplementedError
 
+
 class MockProvider(Provider):
     name = "mock"
+
     async def complete(self, message, memory=""):
         m = message.lower()
         if "python" in m and "definition" in m:
@@ -21,63 +59,170 @@ class MockProvider(Provider):
         if "sql" in m and "definition" in m:
             return "SQL is the language used to ask questions from databases: SELECT, JOIN, GROUP BY and more."
         if "self introduction" in m or "introduce" in m:
-            return ("Good morning, I am Kuruva Siva. I completed B.Tech CSE in Data Science in 2026. "
-                    "I scored NASSCOM Gold in Data Science and AI. My skills are Python, SQL, machine learning and AI agents. "
-                    "I am an immediate joiner and ready to relocate.")
+            return (
+                "Good morning, I am Kuruva Siva. I completed B.Tech CSE in Data Science in 2026. "
+                "I scored NASSCOM Gold in Data Science and AI. My skills are Python, SQL, machine learning and AI agents. "
+                "I am an immediate joiner and ready to relocate."
+            )
         return f"Mock Zevu reply (add an API key for real AI): You said: {message}"
+
 
 class GeminiProvider(Provider):
     name = "gemini"
+    # Current models first; env GEMINI_MODEL overrides the first choice.
+    models = ("gemini-2.5-flash", "gemini-2.0-flash")
+
     async def complete(self, message, memory=""):
         key = os.getenv("GEMINI_API_KEY")
-        if not key: raise RuntimeError("no GEMINI_API_KEY")
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={key}"
+        if not key:
+            raise ProviderError("no_key")
+        if httpx is None:
+            raise ProviderError("provider_unavailable")
+        models = []
+        env_model = os.getenv("GEMINI_MODEL")
+        if env_model:
+            models.append(env_model)
+        models.extend(m for m in self.models if m not in models)
+        last_code = "provider_error"
         async with httpx.AsyncClient(timeout=30) as c:
-            r = await c.post(url, json={"contents":[{"parts":[{"text": SYSTEM+"\nMemory:"+memory+"\nUser:"+message}]}]})
-            r.raise_for_status()
-            return r.json()["candidates"][0]["content"]["parts"][0]["text"]
+            for model in models:
+                url = (
+                    "https://generativelanguage.googleapis.com/v1beta/models/"
+                    f"{model}:generateContent"
+                )
+                try:
+                    r = await c.post(
+                        url,
+                        headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+                        json={
+                            "system_instruction": {"parts": [{"text": SYSTEM}]},
+                            "contents": [
+                                {
+                                    "role": "user",
+                                    "parts": [{"text": (memory + "\n" + message).strip()}],
+                                }
+                            ],
+                        },
+                    )
+                    if r.status_code >= 400:
+                        last_code = _code_for_status(r.status_code)
+                        continue
+                    data = r.json()
+                    parts = data["candidates"][0]["content"]["parts"]
+                    text = "".join(p.get("text", "") for p in parts).strip()
+                    if text:
+                        return text
+                    last_code = "empty_reply"
+                except Exception as e:  # never surface raw error (may contain URL/key)
+                    last_code = _safe_code(e)
+                    continue
+        raise ProviderError(last_code)
+
 
 class ClaudeProvider(Provider):
     name = "claude"
+    models = ("claude-sonnet-5-5", "claude-sonnet-4-6")
+
     async def complete(self, message, memory=""):
         key = os.getenv("ANTHROPIC_API_KEY")
-        if not key: raise RuntimeError("no ANTHROPIC_API_KEY")
+        if not key:
+            raise ProviderError("no_key")
+        if httpx is None:
+            raise ProviderError("provider_unavailable")
+        models = []
+        env_model = os.getenv("ANTHROPIC_MODEL") or os.getenv("CLAUDE_MODEL")
+        if env_model:
+            models.append(env_model)
+        models.extend(m for m in self.models if m not in models)
+        last_code = "provider_error"
         async with httpx.AsyncClient(timeout=30) as c:
-            r = await c.post("https://api.anthropic.com/v1/messages",
-                headers={"x-api-key":key,"anthropic-version":"2023-06-01"},
-                json={"model":"claude-3-5-sonnet-latest","max_tokens":800,"system":SYSTEM,
-                      "messages":[{"role":"user","content":memory+"\n"+message}]})
-            r.raise_for_status()
-            return r.json()["content"][0]["text"]
+            for model in models:
+                try:
+                    r = await c.post(
+                        "https://api.anthropic.com/v1/messages",
+                        headers={
+                            "x-api-key": key,
+                            "anthropic-version": "2023-06-01",
+                            "Content-Type": "application/json",
+                        },
+                        json={
+                            "model": model,
+                            "max_tokens": 1024,
+                            "system": SYSTEM,
+                            "messages": [
+                                {"role": "user", "content": (memory + "\n" + message).strip()}
+                            ],
+                        },
+                    )
+                    if r.status_code >= 400:
+                        last_code = _code_for_status(r.status_code)
+                        continue
+                    blocks = r.json().get("content", [])
+                    text = "".join(
+                        b.get("text", "") for b in blocks if b.get("type") == "text"
+                    ).strip()
+                    if text:
+                        return text
+                    last_code = "empty_reply"
+                except Exception as e:
+                    last_code = _safe_code(e)
+                    continue
+        raise ProviderError(last_code)
+
 
 class OpenAIProvider(Provider):
     name = "openai"
+
     async def complete(self, message, memory=""):
         key = os.getenv("OPENAI_API_KEY")
-        if not key: raise RuntimeError("no OPENAI_API_KEY")
-        async with httpx.AsyncClient(timeout=30) as c:
-            r = await c.post("https://api.openai.com/v1/chat/completions",
-                headers={"Authorization":f"Bearer {key}"},
-                json={"model":"gpt-4o-mini","messages":[{"role":"system","content":SYSTEM},
-                      {"role":"user","content":memory+"\n"+message}]})
-            r.raise_for_status()
-            return r.json()["choices"][0]["message"]["content"]
+        if not key:
+            raise ProviderError("no_key")
+        if httpx is None:
+            raise ProviderError("provider_unavailable")
+        model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+        try:
+            async with httpx.AsyncClient(timeout=30) as c:
+                r = await c.post(
+                    "https://api.openai.com/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {key}"},
+                    json={
+                        "model": model,
+                        "messages": [
+                            {"role": "system", "content": SYSTEM},
+                            {"role": "user", "content": (memory + "\n" + message).strip()},
+                        ],
+                    },
+                )
+                if r.status_code >= 400:
+                    raise ProviderError(_code_for_status(r.status_code))
+                return r.json()["choices"][0]["message"]["content"]
+        except ProviderError:
+            raise
+        except Exception as e:
+            raise ProviderError(_safe_code(e)) from None
+
 
 class MusePlaceholder(Provider):
     """Placeholder: Muse has no public agent API key flow here; keep slot for future adapter."""
+
     name = "muse"
+
     async def complete(self, message, memory=""):
-        raise RuntimeError("Muse adapter not configured")
+        raise ProviderError("not_configured")
+
 
 def default_providers():
     return [GeminiProvider(), ClaudeProvider(), OpenAIProvider(), MusePlaceholder(), MockProvider()]
 
+
 async def route_chat(message: str, memory: str = "", providers=None) -> dict:
     errors = []
-    for p in (providers or default_providers()):
+    for p in providers or default_providers():
         try:
             reply = await p.complete(message, memory)
             return {"reply": reply, "provider": p.name, "errors": errors}
         except Exception as e:
-            errors.append(f"{p.name}: {e}")
-    raise RuntimeError("all providers failed: " + "; ".join(errors))
+            # Client-safe generic code only. Never include str(e) for
+            # unknown errors -- it may contain URLs or credentials.
+            errors.append(f"{p.name}: {_safe_code(e)}")
+    raise RuntimeError("all providers failed")
