@@ -164,6 +164,28 @@ async def _make_image(prompt):
     if url: return url,"gemini-image"
     return "https://image.pollinations.ai/prompt/"+quote(prompt+" , high quality, detailed")+"?width=1024&height=1024&nologo=true","pollinations-image"
 
+
+async def _gemini_intent(msg):
+    """Ambiguous small/Telugu sentence -> Gemini intent JSON. None on failure."""
+    key=os.getenv("GEMINI_API_KEY")
+    if not key or len(msg.split())>10: return None
+    try:
+        import httpx, json
+        prompt=("Classify user intent. User may use simple English or Telugu-English mix (kavali, ravalli, chey, ivvu, repu, chupinchu). "
+        "Reply ONLY JSON: {\"intent\":\"image|task|job|post|browse|chat\",\"subject\":\"\",\"platform\":\"linkedin\",\"company\":\"\",\"role\":\"Data Scientist Fresher\",\"url\":\"\"}. "
+        "image=want picture of subject. task=reminder/todo. job=apply to company. post=social post. browse=open website. chat=normal question/talk. Message: "+msg)
+        async with httpx.AsyncClient(timeout=15) as c:
+            r=await c.post("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+                headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"},
+                json={"model":"gemini-flash-latest","messages":[{"role":"user","content":prompt}],"temperature":0})
+        if r.status_code!=200: return None
+        t=r.json()["choices"][0]["message"]["content"]
+        t=re.search(r"\{.*\}",t,re.S).group(0)
+        d=json.loads(t)
+        return d if d.get("intent") in ("image","task","job","post","browse","chat") else None
+    except Exception:
+        return None
+
 @app.post("/chat")
 async def chat(data: ChatIn):
     m = data.message.lower()
@@ -177,7 +199,7 @@ async def chat(data: ChatIn):
     if "draft an email" in m or "send email" in m:
         draft = store.create("send_email", {"to":"hr@example.com","subject":"Application — Kuruva Siva",
             "body":"Respected Sir/Madam, I am Kuruva Siva, Aspiring Data Scientist. Please find my resume attached. Thank you."})
-        return {"reply":"I made an email draft. Please check and approve — nothing is sent yet.","draft":draft,"provider":"guardrail"}
+        return {"reply":"Email draft ready bro. Check and approve.","draft":draft,"provider":"guardrail"}
     prompt = _image_prompt(data.message)
     if prompt and not _post_intent(data.message) and not _job_draft_intent(m):
         image_url, provider = await _make_image(prompt)
@@ -187,7 +209,7 @@ async def chat(data: ChatIn):
     post = _post_intent(data.message)
     if post:
         draft = social.make_post_draft(data.user_id, post[0], post[1])
-        return {"reply": f"I made a {post[0]} post draft. Please check and approve — nothing is posted yet.", "draft": draft, "provider": "guardrail"}
+        return {"reply": f"{post[0].title()} post draft ready bro. Check and approve.", "draft": draft, "provider": "guardrail"}
     browse_target = _browse_intent(data.message)
     if browse_target and browse_target.startswith("http"):
         from browser_tool import fetch_page
@@ -195,18 +217,40 @@ async def chat(data: ChatIn):
             page = fetch_page(browse_target)
             return {"reply": f"{page.get('title','Page')}\n\n{page.get('summary','')}", "provider": "browse", "errors": []}
         except Exception:
-            return {"reply": "Sorry bro, that page did not open. Check the link and try again.", "provider": "browse", "errors": []}
+            return {"reply": "That page did not open bro. Check link, try again.", "provider": "browse", "errors": []}
     if browse_target:
         return {"reply": f"Open here bro: https://www.{browse_target}.com", "provider": "browse", "errors": []}
     if _job_draft_intent(m):
         draft = jobs.make_application_draft(data.user_id, "Example Company", "Data Scientist Fresher")
-        return {"reply":"I prepared a job application draft. Approve only if company and role are correct.","draft":draft,"provider":"guardrail"}
+        return {"reply":"Job draft ready bro. Check company/role and approve.","draft":draft,"provider":"guardrail"}
     prompt = _image_prompt(data.message)
     if prompt:
         image_url, provider = await _make_image(prompt)
         reply = f"Here is your picture: {prompt}\n\n![{prompt}]({image_url})"
         save_chat(data.user_id, data.message, f"Image created: {prompt}")
         return {"reply": reply, "image_url": image_url, "provider": provider, "errors": []}
+    # Ambiguous small sentence: Gemini intent before normal chat. No generic help.
+    if len(data.message.split()) <= 10:
+        gi = await _gemini_intent(data.message)
+        if gi and gi["intent"] == "image" and gi.get("subject"):
+            image_url, provider = await _make_image(gi["subject"])
+            reply = f"Here is your picture: {gi['subject']}\n\n![{gi['subject']}]({image_url})"
+            save_chat(data.user_id, data.message, reply)
+            return {"reply": reply, "image_url": image_url, "provider": provider, "errors": []}
+        if gi and gi["intent"] == "task":
+            task = _save_task(data.user_id, gi.get("subject") or data.message)
+            reply = f"Task saved: {task['title']} (due {task['due']})."
+            save_chat(data.user_id, data.message, reply)
+            return {"reply": reply, "task": task, "provider": "tasks"}
+        if gi and gi["intent"] == "job" and gi.get("company"):
+            draft = jobs.make_application_draft(data.user_id, gi["company"], gi.get("role") or "Data Scientist Fresher")
+            return {"reply": f"I made your {gi['company']} job draft. Check and approve.", "draft": draft, "provider": "guardrail"}
+        if gi and gi["intent"] == "post":
+            draft = social.make_post_draft(data.user_id, gi.get("platform") or "linkedin", gi.get("subject") or "Data Science and AI")
+            return {"reply": "I made your post draft. Check and approve.", "draft": draft, "provider": "guardrail"}
+        if gi and gi["intent"] == "browse" and (gi.get("url") or gi.get("subject")):
+            u = gi.get("url") or ("https://www."+gi["subject"].strip().lower().replace(" ","")+".com")
+            return {"reply": f"Open here bro: {u}", "provider": "browse", "errors": []}
     result = await route_chat(data.message, get_memory(data.user_id))
     save_chat(data.user_id, data.message, result["reply"])
     return result
