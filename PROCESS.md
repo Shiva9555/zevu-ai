@@ -71,3 +71,7 @@ Live blockers unchanged: connector OAuth keys (LinkedIn env save/deploy), Razorp
 - Busy error removed everywhere: speed.js failures return empty, index retries backend 30s (Render wake), final fallback is a useful task-actions answer, answers.js taskHelp local answer. Backend error text no longer shown.
 - Badge v3.1, cache-bust speed/answers v8, zevu-v2 v5, zevu-task v1. Tests 27/27.
 - Honest limit unchanged: direct submit/post/send needs connector OAuth keys + approval; drafts + official open + proof working.
+
+## Task routing engine (2027-01-01)
+- Zevu AI described as a task routing engine (like Muse): route/forward any task to Zevu; zevu-task.js ENGINE description + lanes (direct-open, draft-card, pdf, search, reminder, browser-panel, approval-task-loop), window.ZevuTask.ENGINE.
+- New commands: "route this task: X", "forward this task X", "route a task to zevu: X" -> delegate/task-menu; answers.js taskHelp explains the engine. README section added. Cache-bust zevu-task v4, answers v12.

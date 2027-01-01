@@ -1,4 +1,8 @@
-/* Zevu task router — Muse-like direct task handling.
+/* Zevu task routing ENGINE — Zevu AI is an engine you can route a task to:
+   forward/route any task ("route this task: apply TCS", "forward this:
+   LinkedIn reply") and the engine picks the right lane — direct open,
+   draft card, PDF, search, reminder or the approval task loop — then
+   runs it with plan -> draft -> approval -> official site -> proof.
    "muse ai directly take a task and do you work you", "take a task: apply
    TCS", "directly do X", "search X", "remind me X" are routed as TASKS
    (plan -> draft -> approval -> official site -> proof), never sent to
@@ -61,6 +65,17 @@
       || text.match(/^reminder\s*[:\-]\s*(.+)$/i);
     if (m) return { kind: 'reminder', goal: cleanInner(m[1]) };
 
+    // Route/forward a task to the engine: "route this task: apply TCS",
+    // "forward this task LinkedIn reply", "route a task to zevu: X"
+    m = text.match(/^(?:please\s+)?(?:route|forward|send|give)\s+(?:this\s+|a\s+|the\s+|my\s+)?task\b\s*(?:to\s+(?:zevu|sri|jaddo|muse(?:\s*ai)?|the\s+engine))?\s*[:,-]?\s*(.*)$/i)
+      || text.match(/^(?:please\s+)?(?:route|forward)\s+(?:this\s+)?(?:to\s+(?:zevu|sri|jaddo|the\s+engine))?\s*[:,-]\s*(.+)$/i);
+    if (m) {
+      var routed = cleanInner(m[1]);
+      if (!routed || FILLER.test(routed)) return { kind: 'task-menu', engine: ENGINE.name };
+      return { kind: 'delegate', goal: routed, engine: ENGINE.name };
+    }
+    if (/^(zevu\s+)?(task\s+)?(routing\s+)?engine$/.test(q) || /route a task/.test(q)) return { kind: 'task-menu', engine: ENGINE.name };
+
     // Delegated task with content: "take a task: X", "directly do X", "task: X"
     m = text.match(/^(?:please\s+)?(?:take|do|start|complete|finish|handle)\s+(?:a\s+|the\s+|this\s+|my\s+)?task\b\s*[:,\-]?\s*(.*)$/i)
       || text.match(/^(?:please\s+)?directly\s+(?:do|work\s+on|handle|complete)\s+(.+)$/i)
@@ -86,6 +101,12 @@
     return null;
   }
 
+  var ENGINE = {
+    name: 'Zevu Task Routing Engine',
+    description: 'Zevu AI is an engine you can route a task to. Forward any task — job apply, LinkedIn reply/post, mail draft, PDF, search, reminder, open a site — and the engine routes it to the right lane, prepares the draft/plan, asks your approval, opens the official site and saves proof. Nothing is submitted, posted or sent without your approval.',
+    lanes: ['direct-open', 'draft-card', 'pdf', 'search', 'reminder', 'browser-panel', 'approval-task-loop']
+  };
+
   function planFor(goal) {
     return [
       'Understand: ' + goal,
@@ -97,7 +118,7 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { routeTask: routeTask, planFor: planFor };
+    module.exports = { routeTask: routeTask, planFor: planFor, ENGINE: ENGINE };
     return;
   }
   if (window.ZevuTask) return;
@@ -137,7 +158,7 @@
     var row = addRow(userText,
       '<div class="zevu-inline"><button type="button" class="zevu-x" aria-label="Close">×</button>'
       + '<div class="zevu-card"><h2>Task teeskunna bro ✓</h2>'
-      + '<p>Nenu direct ga work chestha — draft ready chesi, nee approval tarvata official site open chestha. '
+      + '<p><b>Zevu is a task routing engine</b> — route/forward any task to me, nenu right lane ki pampi draft ready chesi, nee approval tarvata official site open chestha. '
       + 'Submit/post/send nee approval lekunda cheyyanu. Edi start cheyyali? Leda task type chey: '
       + '<b>“take a task: apply for a job Infosys Data Scientist”</b></p>'
       + '<div class="zevu-row">' + MENU.map(function (x) {
@@ -247,5 +268,5 @@
     }
   }, true);
 
-  window.ZevuTask = { routeTask: routeTask, planFor: planFor, handle: handle };
+  window.ZevuTask = { routeTask: routeTask, planFor: planFor, handle: handle, ENGINE: ENGINE };
 })();

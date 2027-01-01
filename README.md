@@ -2,6 +2,9 @@
 
 Muse-style AI chat app with **Jaddo** (pink avatar, `jaddo-avatar.webp`) in the center.
 
+## Zevu Task Routing Engine
+Zevu AI is an **engine you can route a task to**. Forward any task — "route this task: apply for a job TCS Data Scientist", "forward this: LinkedIn message reply", PDF create, search, reminder, open Gmail/YouTube — and the engine (`zevu-task.js`) routes it to the right lane: direct open, inline draft card, PDF download, search, reminder, browser panel, or the approval task loop (plan → draft → your approval → official site → proof). Nothing is submitted, posted or sent without approval.
+
 ## Steps 1–10 status
 
 | Step | What | Status |
