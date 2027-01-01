@@ -11,7 +11,7 @@ from router import route_chat, gemini_models_diagnostic
 from guardrail import store
 from auth import router as auth_router
 from music import router as music_router
-import jobs
+import jobs, social
 try:
     from goals import store as goal_store
 except Exception:
@@ -31,7 +31,11 @@ class ChatIn(BaseModel):
 class ApproveIn(BaseModel):
     hash: str
 class JobIn(BaseModel):
-    user_id: str = "siva"; company: str; role: str; jd_text: str = ""
+    user_id: str = "siva"; company: str; role: str; jd: str = ""; jd_text: str = ""; apply_url: str = ""
+class SocialIn(BaseModel):
+    user_id: str = "siva"; platform: str = "linkedin"; topic: str = ""; text: str = ""
+class DraftApproveIn(BaseModel):
+    draft_id: str; hash: str
 
 @app.get("/health")
 def health(): return {"ok": True, "service": "zevu-ai"}
@@ -93,7 +97,7 @@ async def chat(data: ChatIn):
 
 @app.post("/jobs/draft")
 def job_draft(data: JobIn):
-    return {"draft": jobs.make_application_draft(data.user_id, data.company, data.role, data.jd_text)}
+    return {"draft": jobs.make_application_draft(data.user_id, data.company, data.role, data.jd or data.jd_text, data.apply_url)}
 
 @app.post("/drafts/{draft_id}/approve")
 def approve(draft_id: str, data: ApproveIn):
@@ -101,6 +105,8 @@ def approve(draft_id: str, data: ApproveIn):
     except Exception as e: raise HTTPException(400, str(e))
     if draft["action"] == "job_application":
         result = jobs.execute_application(draft)
+    elif draft["action"] == "social_post":
+        result = social.execute_post(draft)
     elif draft["action"] == "send_email":
         result = {"sent": True, "note": "mock sender — plug Gmail send here after approval"}
     else:
@@ -112,3 +118,27 @@ def reject(draft_id: str):
     try: store.reject(draft_id)
     except Exception as e: raise HTTPException(400, str(e))
     return {"rejected": True, "note": "Nothing was sent."}
+
+
+@app.post("/jobs/apply/draft")
+def jobs_apply_draft(data: JobIn):
+    return {"draft": jobs.make_application_draft(data.user_id, data.company, data.role, data.jd or data.jd_text, data.apply_url)}
+
+@app.post("/jobs/apply/approve")
+def jobs_apply_approve(data: DraftApproveIn):
+    try: draft = store.approve(data.draft_id, data.hash)
+    except Exception as e: raise HTTPException(400, str(e))
+    if draft["action"] != "job_application": raise HTTPException(400, "not a job draft")
+    return {"approved": True, "result": jobs.execute_application(draft)}
+
+@app.post("/social/post/draft")
+def social_post_draft(data: SocialIn):
+    try: return {"draft": social.make_post_draft(data.user_id, data.platform, data.topic, data.text)}
+    except Exception as e: raise HTTPException(400, str(e))
+
+@app.post("/social/post/approve")
+def social_post_approve(data: DraftApproveIn):
+    try: draft = store.approve(data.draft_id, data.hash)
+    except Exception as e: raise HTTPException(400, str(e))
+    if draft["action"] != "social_post": raise HTTPException(400, "not a social draft")
+    return {"approved": True, "result": social.execute_post(draft)}
