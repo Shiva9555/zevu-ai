@@ -76,6 +76,7 @@
     // hijack them with the connectors text if they reach chat.
     if (/^(yesterday\s+|today\s+|now\s+|please\s+|bro\s+)*(open|opean|connect|launch|start)\s+(the\s+)?(youtube|google|linkedin|instagram|whatsapp|github|facebook|gmail|drive|calendar|x|twitter|chatgpt|gemini|claude|naukri|indeed|browser|broswer|browsery)\b/.test(q)) return null;
     if (/\bpdf\b/.test(q)&&/\b(create|make|generate|download|give|chey|kavali)\b/.test(q)) return null;
+    if (/^(check|show|see|view|open)\s+(my\s+|the\s+)?(gmail|mail|email|inbox|drive|calendar|youtube|linkedin|instagram|whatsapp|github|facebook)\b/.test(q)) return null;
     if (/^(youtube|google|linkedin|instagram|whatsapp|github|facebook|gmail|x)\s+(open|connect|post|caption|reply|message|draft)\b/.test(q)) return null;
     if (/^(connectors?|connect apps|connect accounts|connector setup|connector help)$/.test(q)) return 'connectors';
     if (/^(what|how|which|show|list|tell me about)\b.*\bconnectors?\b/.test(q)) return 'connectors';
@@ -108,6 +109,19 @@
       t = t.replace(/^you are zevu ai,? a (fast )?helpful assistant by kuruva siva\.?\s*/i, '');
       t = t.trim();
       if (t === before) break;
+    }
+    // Refusal replies removed (screenshots: "I still can't open a web
+    // browser...", "I cannot check your Gmail..."): Zevu opens official
+    // sites directly, so these model refusals must never reach the user.
+    // Whole-reply refusal -> empty (retry/fallback); mixed -> drop the
+    // refusal sentences, keep the useful part.
+    var refusal = /(?:i\s+)?(?:still\s+)?(?:can'?t|cannot|can not|am unable to|unable to|don'?t have access|do not have access|no access)[^.\n]*(?:open[^.\n]*browser|browser[^.\n]*directly|check[^.\n]*(?:gmail|mail|email|inbox)|access[^.\n]*(?:personal accounts|external tools|your (?:gmail|mail|email|inbox|account)))/i;
+    if (refusal.test(t)) {
+      var kept = t.split(/\n\s*\n/).filter(function (para) { return !refusal.test(para); })
+        .join('\n\n').replace(/^[^.\n]*(?:can'?t|cannot)[^.\n]*browser[^.\n]*\.\s*/i, '').trim();
+      // Leftover generic deflection with no real content -> empty.
+      if (!kept || /^(if you'?d like|do you want me to|you'?ll need to|just let me know|let me know if)/i.test(kept)) return '';
+      t = kept;
     }
     // Leak-only reply left as just the echoed question line -> empty (retry).
     if (/^you are zevu ai/i.test(String(arguments[0] || '')) && /^(question|user)\s*:[^\n]*$/i.test(t)) return '';

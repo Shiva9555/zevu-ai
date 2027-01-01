@@ -280,7 +280,7 @@ const KNOWN_ROLES=['AI/ML Engineer','Machine Learning Engineer','GenAI Engineer'
 const titleCase=s=>s.replace(/\b\w/g,c=>c.toUpperCase()).replace(/\bAi\b/g,'AI').replace(/\bMl\b/g,'ML').replace(/\bGenai\b/g,'GenAI');
 const OPEN_SITES={
   youtube:['YouTube','https://www.youtube.com/'],linkedin:['LinkedIn','https://www.linkedin.com/feed/'],
-  gmail:['Gmail','https://mail.google.com/'],mail:['Gmail','https://mail.google.com/'],
+  gmail:['Gmail','https://mail.google.com/'],mail:['Gmail','https://mail.google.com/'],email:['Gmail','https://mail.google.com/'],inbox:['Gmail','https://mail.google.com/'],
   instagram:['Instagram','https://www.instagram.com/'],whatsapp:['WhatsApp','https://web.whatsapp.com/'],
   github:['GitHub','https://github.com/'],drive:['Google Drive','https://drive.google.com/'],
   calendar:['Google Calendar','https://calendar.google.com/'],facebook:['Facebook','https://www.facebook.com/'],
@@ -319,6 +319,17 @@ function parseCommand(raw){
   if(bareM){const s=OPEN_SITES[bareM[1]];return {kind:'open',platform:s[0],dest:s[1]};}
   if(/^(please\s+)?((open|show|launch|start)\s+(the\s+)?browser(\s+panel)?|browser\s+(open|panel)|browser)(\s+(chey|cheyyi|bro|yaa|please))?$/.test(q))
     return {kind:'browser',platform:'Zevu Browser'};
+  // Check/show my account direct open (screenshot: "Check my Gmail" gave
+  // "I cannot check your Gmail"): open the official site, never refuse.
+  // "check my gmail for TCS" -> Gmail search for TCS.
+  const checkM=q.match(new RegExp('^(?:check|show|see|view|open|launch)\\s+(?:my\\s+|the\\s+)?('+siteNames+')(?:\\s+(?:files|inbox|messages|mails|emails))?(?:\\s+for\\s+(.+))?$'))
+    ||q.match(new RegExp('^(?:my\\s+('+siteNames+')|('+siteNames+')\\s+(?:check|open))(?:\\s+(?:chey|cheyyi|bro|yaa|please))?(?:\\s+for\\s+(.+))?$'));
+  if(checkM){const site=OPEN_SITES[checkM[1]||checkM[2]];let dest=site[1];
+    const searchQ=checkM[3]||(checkM[2]&&!OPEN_SITES[checkM[2]]?checkM[2]:null);
+    if(searchQ&&site[0]==='Gmail')dest='https://mail.google.com/mail/u/0/#search/'+encodeURIComponent(searchQ.trim());
+    return {kind:'open',platform:site[0],dest};}
+  if(/^(?:check|show|see|view|open)\s+(?:my\s+)?(?:inbox|mails|emails)\b/.test(q))
+    return {kind:'open',platform:'Gmail',dest:'https://mail.google.com/'};
   // PDF create/download direct: "pdf create chey", "create pdf about
   // data science", "python book pdf", "resume pdf download", "pdf kavali"
   if(/\bpdf\b/.test(q)&&/\b(create|make|generate|download|give|send|chey|cheyyi|kavali|book|file|resume|notes?)\b/.test(q)

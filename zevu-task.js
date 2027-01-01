@@ -29,6 +29,17 @@
       .replace(/^((yesterday|today|now|please|bro|yaa|directly)[,\s]+)+/, '').trim();
     if (/^((open|show|launch|start)\s+(the\s+)?browser(\s+panel)?|browser\s+(open|panel)|browser)(\s+(chey|cheyyi|bro|yaa|please))?$/.test(nq))
       return { kind: 'browser' };
+    // Backup: "check my gmail" / "open my drive files" direct open.
+    var sites = { gmail: ['Gmail', 'https://mail.google.com/'], mail: ['Gmail', 'https://mail.google.com/'],
+      email: ['Gmail', 'https://mail.google.com/'], inbox: ['Gmail', 'https://mail.google.com/'],
+      drive: ['Google Drive', 'https://drive.google.com/'], calendar: ['Google Calendar', 'https://calendar.google.com/'],
+      youtube: ['YouTube', 'https://www.youtube.com/'], linkedin: ['LinkedIn', 'https://www.linkedin.com/feed/'],
+      instagram: ['Instagram', 'https://www.instagram.com/'], whatsapp: ['WhatsApp', 'https://web.whatsapp.com/'],
+      github: ['GitHub', 'https://github.com/'], facebook: ['Facebook', 'https://www.facebook.com/'] };
+    var cm = nq.match(/^(?:check|show|see|view|open|launch)\s+(?:my\s+|the\s+)?(gmail|mail|email|inbox|drive|calendar|youtube|linkedin|instagram|whatsapp|github|facebook)(?:\s+(?:files|inbox|messages))?(?:\s+for\s+(.+))?$/);
+    if (cm) { var dest = sites[cm[1]][1];
+      if (cm[2] && sites[cm[1]][0] === 'Gmail') dest = 'https://mail.google.com/mail/u/0/#search/' + encodeURIComponent(cm[2].trim());
+      return { kind: 'open', platform: sites[cm[1]][0], dest: dest }; }
     if (/\bpdf\b/.test(nq) && /\b(create|make|generate|download|give|send|chey|cheyyi|kavali|book|file|resume|notes?)\b/.test(nq)) {
       var topic = (text.match(/\b(?:about|on|for|of)\s+(.+)$/i) || [])[1] || '';
       if (!topic) { var pm = nq.match(/^(.+?)\s+(?:book\s+)?pdf\b/); if (pm && !/^(create|make|generate|download|give|send|please|the|a)$/.test(pm[1].trim())) topic = pm[1]; }
@@ -188,6 +199,13 @@
         return true;
       }
       return false;
+    }
+    if (route.kind === 'open') {
+      addRow(text, '<p>Opening ' + esc(route.platform) + ' bro \u2713 <a href="' + esc(route.dest)
+        + '" target="_blank" rel="noopener" style="color:#7dd3fc;font-weight:700">Open ' + esc(route.platform) + ' \u2192</a></p>');
+      if (window.zevuProof) window.zevuProof('site_opened', route.platform + ' opened directly', route.dest);
+      window.open(route.dest, '_blank', 'noopener');
+      return true;
     }
     if (route.kind === 'search') {
       addRow(text, '<p>Searching bro ✓ <a href="' + esc(route.dest) + '" target="_blank" rel="noopener" '
