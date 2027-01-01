@@ -54,6 +54,10 @@
     if (/\bjobs?\b|job apply|apply job|fresher job|hiring|vacancy/.test(q)) return 'jobs';
     if (/settings|password|secure|privacy/.test(q)) return 'settings';
     if (/^(code|write code|help.*code|coding help)$/.test(q)) return 'codeHelp';
+    if (/^(thanks|thank you|thankyou|ok|okay|kk|hmm|yes|no)$/.test(q)) return 'greeting';
+    if (/what can you do|your features|help me$|^help$/.test(q)) return 'who';
+    if (/resume|cv help|cover letter/.test(q)) return 'jobs';
+    if (/instagram|youtube|facebook|whatsapp channel/.test(q) && /(post|caption|reply|connect)/.test(q)) return 'connectors';
     return null;
   }
 
@@ -78,17 +82,8 @@
         headers: { 'Content-Type': 'text/plain; charset=utf-8' }
       }));
     }
-    // Retry the API race (Pollinations + llm7, via speed.js) twice.
-    var attempt = function (n) {
-      return prevFetch(url, opt).then(function (r) {
-        if (r && r.ok) return r;
-        throw new Error('AI HTTP ' + (r && r.status));
-      }).catch(function (e) {
-        if (n >= 2) throw e;
-        return wait(n === 0 ? 800 : 1600).then(function () { return attempt(n + 1); });
-      });
-    };
-    return attempt(0);
+    // Single fast attempt only (8s cap in speed.js) — no retry loops.
+    return prevFetch(url, opt);
   };
 
   window.__zevuLocalAnswer = function (q) { var t = topic(q); return t ? A[t] : null; };

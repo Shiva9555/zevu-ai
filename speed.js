@@ -138,3 +138,23 @@ function clean(t){t=(t||'').trim();if(!t||/^</.test(t)||/^404/.test(t))return nu
 function xhr(u){return new Promise(function(res,rej){var x=new XMLHttpRequest();x.open('GET',u,true);x.timeout=30000;x.onload=function(){x.status>=200&&x.status<300?res(x.responseText):rej(new Error(x.status));};x.onerror=x.ontimeout=function(){rej(new Error('net'));};x.send(null);});}
 function ask(p){var user=p.split(/\nUser:\s*/).pop().trim().slice(0,500);var loc=local(user);if(loc)return Promise.resolve(loc);var short=('You are Zevu AI. Answer accurately and completely. Correct native script for translations. Complete code for coding. Context:'+p.slice(-700).slice(0,300)+' Question: '+user).slice(0,850);var url='https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai-fast';function once(){return xhr(url).then(function(t){var c=clean(t);if(!c)throw new Error('limit');return c;});}return once().catch(function(){return new Promise(function(r){setTimeout(r,46000);}).then(once);}).catch(function(){return 'Sorry bro, AI service ippudu busy undi. Okka nimisham wait chesi malli try chey.';});}
 window.fetch=function(u,o){var s=String(u&&u.url||u||'');if(s.indexOf('text.pollinations.ai/')>-1){var p='';try{p=decodeURIComponent(s.split('text.pollinations.ai/')[1].split('?')[0]);}catch(e){p=s;}return ask(p).then(function(t){return new Response(t,{status:200,headers:{'Content-Type':'text/plain'}});});}return prev(u,o);};})();
+
+/* Fix v6 URGENT fast reply: hard 8s cap, NO 46s wait/retry, cache, instant local.
+   Overrides every earlier pollinations layer above. Backend (6s) races this in index.html. */
+(function(){var prev=window.fetch.bind(window);
+function clean(t){t=(t||'').trim();if(!t||/^</.test(t)||/^404/.test(t))return null;if(/"success":false|"error":|free limit|45 seconds|busy right now/i.test(t))return null;return t;}
+function xhr(u){return new Promise(function(res,rej){var x=new XMLHttpRequest();x.open('GET',u,true);x.timeout=8000;x.onload=function(){x.status>=200&&x.status<300?res(x.responseText):rej(new Error(x.status));};x.onerror=x.ontimeout=function(){rej(new Error('net'));};x.send(null);});}
+function ask(p){var user=p.split(/\nUser:\s*/).pop().trim().slice(0,500);
+ if(window.__zevuLocalAnswer){var loc=window.__zevuLocalAnswer(user);if(loc)return Promise.resolve(loc);}
+ var key='zevu_cache_v1',ck=user.toLowerCase();
+ try{var c=JSON.parse(localStorage.getItem(key)||'{}');if(c[ck]&&Date.now()-c[ck].t<600000)return Promise.resolve(c[ck].a);}catch(e){}
+ var short=('You are Zevu AI. Answer short, direct and correctly. Question: '+user).slice(0,850);
+ var url='https://text.pollinations.ai/'+encodeURIComponent(short)+'?model=openai-fast';
+ var t0=performance.now();
+ return Promise.race([xhr(url).then(function(t){var a=clean(t);if(!a)throw new Error('limit');return a;}),
+   new Promise(function(_,rej){setTimeout(function(){rej(new Error('8s timeout'));},8000);})])
+  .then(function(a){window.__zevuLastMs=Math.round(performance.now()-t0);console.info('[Zevu] reply in '+window.__zevuLastMs+'ms');
+   try{var c2=JSON.parse(localStorage.getItem(key)||'{}');c2[ck]={a:a,t:Date.now()};localStorage.setItem(key,JSON.stringify(c2));}catch(e){}
+   return a;})
+  .catch(function(){return 'Sorry bro, AI service ippudu busy undi. Retry button tap chey, leda question short ga cheppu.';});}
+window.fetch=function(u,o){var s=String(u&&u.url||u||'');if(s.indexOf('text.pollinations.ai/')>-1){var p='';try{p=decodeURIComponent(s.split('text.pollinations.ai/')[1].split('?')[0]);}catch(e){p=s;}return ask(p).then(function(t){return new Response(t,{status:200,headers:{'Content-Type':'text/plain'}});});}return prev(u,o);};})();
