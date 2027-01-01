@@ -117,7 +117,7 @@ $('#clearRecents').onclick=()=>{chats=[];current=null;save();newChat()};
 const MODELS=[['GPT-6 Astra','🔥 Trending · fastest everyday chat'],['Claude 5','🔥 Trending · writing & reasoning'],['Gemini','🔥 Trending · speed & multimodal'],['DeepSeek V4','🔥 Trending · deep reasoning'],['Perplexity','🔥 Trending · search-style answers'],['Cursor','🔥 Trending · coding']];let curModel='GPT-6 Astra';try{curModel=localStorage.getItem('zevu_model')||'GPT-6 Astra'}catch(e){}if(!MODELS.some(m=>m[0]===curModel))curModel='GPT-6 Astra';function renderModels(){$('#modelLabel').textContent=curModel;$('#modelLabel2').textContent=curModel;$('#modelMenu').innerHTML='<div class="hd">🔥 Trending models · fastest free routing ⚡</div>'+MODELS.map(m=>'<button data-model="'+m[0]+'">'+(m[0]===curModel?'✓ ':'✦ ')+m[0]+'<small>'+m[1]+'</small></button>').join('');$$('[data-model]').forEach(b=>b.onclick=()=>{curModel=b.dataset.model;try{localStorage.setItem('zevu_model',curModel);localStorage.setItem('zevu_route','openai-fast')}catch(e){}$('#modelMenu').classList.remove('open');renderModels()})}function toggleModels(e){e.stopPropagation();$('#modelMenu').classList.toggle('open')}$('#modelBtn').onclick=toggleModels;$('#modelBtn2').onclick=toggleModels;document.addEventListener('click',e=>{if(!e.target.closest('#modelMenu'))$('#modelMenu').classList.remove('open')});renderModels();renderHist();autoGrow();
 </script></body></html>
 
-<script src="jaddo.js?v=5"></script><script src="speed.js?v=13"></script>
+<script src="jaddo.js?v=5"></script><script src="speed.js?v=14"></script>
 
 
 <script src="agent.js?v=4"></script>
