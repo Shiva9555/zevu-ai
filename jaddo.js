@@ -60,6 +60,11 @@ function applySettings(){document.documentElement.style.setProperty('--j-accent'
 
 /* ---------- Speaker (text-to-speech) ---------- */
 function pickVoice(){const vs=speechSynthesis.getVoices();return vs.find(v=>v.name===S.voice)||vs.find(v=>/^en[-_]IN/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||vs[0]}
+
+/* Hide internal skill/connector/document context in bubbles; fit mindmaps */
+(function(){var st=document.createElement('style');st.textContent='.j-modal svg{max-width:100%;height:auto}';document.head.appendChild(st);
+function clean(){document.querySelectorAll('.bubble').forEach(function(b){if(b.dataset.jc)return;var t=b.textContent;if(!/^\[(Skills|Connectors|Document)/.test(t))return;b.dataset.jc='1';var doc=t.match(/^\[Document: ([^\]]+)\]/);t=t.replace(/^\[Skills:[^\]]*\]\s*/,'').replace(/^\[Connectors on:[^\]]*\]\s*/,'').replace(/^\[Document:[^\]]*\]\s*"""[\s\S]*?"""\s*/,'');b.textContent=(doc?'📄 '+doc[1]+'\n':'')+t})}
+clean();new MutationObserver(clean).observe(document.body,{childList:true,subtree:true})})();
 function speak(text,btn){
  if(!('speechSynthesis' in window)){toast('🔊 Speech is not supported in this browser. Try Chrome or Edge.');return}
  if(speakingBtn&&speakingBtn===btn){speechSynthesis.cancel();return}
