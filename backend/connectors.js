@@ -22,6 +22,8 @@ const CONNECTORS = [
     scope: 'instagram_basic,pages_show_list',
     setup: 'Meta for Developers > create app > Facebook Login + Instagram. App review needed for public users.' },
   { id: 'linkedin', name: 'LinkedIn', provider: 'linkedin', env: ['LINKEDIN_CLIENT_ID', 'LINKEDIN_CLIENT_SECRET'],
+    // Aliases Siva actually saved in Render (2027-01-01 screenshot).
+    envAliases: [['client_id', 'linkedin_client_id'], ['Primary_Client_Secret', 'primary_client_secret', 'linkedin_client_secret']],
     authUrl: 'https://www.linkedin.com/oauth/v2/authorization', tokenUrl: 'https://www.linkedin.com/oauth/v2/accessToken',
     scope: 'openid profile email w_member_social',
     setup: 'LinkedIn Developer Portal > create app > Auth: add redirect URI. Posting needs w_member_social approval.' },
@@ -34,7 +36,10 @@ const CONNECTORS = [
     setup: 'GitHub Settings > Developer settings > OAuth Apps. Add callback URL below.' },
 ];
 const byId = id => CONNECTORS.find(c => c.id === id) || null;
-const configured = c => c.env.every(k => !!process.env[k]);
+// Value for env[i]: canonical name first, then any aliases.
+const envValue = (c, i) => process.env[c.env[i]] ||
+  ((c.envAliases && c.envAliases[i]) || []).map(k => process.env[k]).find(Boolean);
+const configured = c => c.env.every((k, i) => !!envValue(c, i));
 const callbackPath = id => `/api/connectors/${id}/callback`;
 function list(accounts = []) {
   return CONNECTORS.map(c => {
@@ -71,7 +76,7 @@ function authLink(id, redirectUri, userId) {
   if (!c) return { status: 'unknown_connector' };
   if (!c.authUrl) return { status: configured(c) ? 'configured_token_based' : 'not_configured', needsEnv: c.env, setup: c.setup };
   if (!configured(c)) return { status: 'not_configured', needsEnv: c.env, setup: c.setup, callbackPath: callbackPath(id) };
-  const p = new URLSearchParams({ client_id: process.env[c.env[0]], redirect_uri: redirectUri,
+  const p = new URLSearchParams({ client_id: envValue(c, 0), redirect_uri: redirectUri,
     response_type: 'code', scope: c.scope || '', state: signState(id, userId) });
   if (c.provider === 'google') { p.set('access_type', 'offline'); p.set('prompt', 'consent'); }
   return { status: 'ready', authUrl: `${c.authUrl}?${p}`, callbackPath: callbackPath(id) };
@@ -80,7 +85,7 @@ async function exchangeCode(id, code, redirectUri, fetchImpl = fetch) {
   const c = byId(id);
   if (!c || !c.tokenUrl) throw new Error('connector has no OAuth token endpoint');
   if (!configured(c)) throw new Error('connector not_configured: missing ' + c.env.join(', '));
-  const body = new URLSearchParams({ code, client_id: process.env[c.env[0]],
+  const body = new URLSearchParams({ code, client_id: envValue(c, 0),
     client_secret: process.env[c.env[1]], redirect_uri: redirectUri, grant_type: 'authorization_code' });
   const r = await fetchImpl(c.tokenUrl, { method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body });
@@ -88,4 +93,4 @@ async function exchangeCode(id, code, redirectUri, fetchImpl = fetch) {
   if (!r.ok || !data.access_token) throw new Error('token exchange failed (' + r.status + ')');
   return data; // contains access_token — caller stores encrypted, never returns it
 }
-module.exports = { CONNECTORS, byId, configured, callbackPath, list, authLink, signState, verifyState, exchangeCode };
+module.exports = { CONNECTORS, byId, configured, envValue, callbackPath, list, authLink, signState, verifyState, exchangeCode };
