@@ -140,7 +140,7 @@
     });
   }
 
-  new MutationObserver(enhance).observe(document.documentElement, { childList: true, subtree: true });
-  document.addEventListener('DOMContentLoaded', enhance);
+  new MutationObserver(enhance).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class','style','hidden'] });
+  document.addEventListener('DOMContentLoaded', enhance); setInterval(enhance, 1500); document.addEventListener('click', function () { setTimeout(enhance, 300); }, true);
   enhance();
 })();
