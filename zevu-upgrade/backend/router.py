@@ -71,6 +71,10 @@ class GeminiProvider(Provider):
     name = "gemini"
     # Current models first; env GEMINI_MODEL overrides the first choice.
     models = ("gemini-2.5-flash", "gemini-2.0-flash")
+    # OpenAI-compatible endpoint. New AQ.-style Gemini keys can 404 on the
+    # native generateContent endpoint with x-goog-api-key; Bearer auth on
+    # this endpoint works for both AQ. and older keys.
+    base_url = "https://generativelanguage.googleapis.com/v1beta/openai/"
 
     async def complete(self, message, memory=""):
         key = os.getenv("GEMINI_API_KEY")
@@ -86,21 +90,21 @@ class GeminiProvider(Provider):
         last_code = "provider_error"
         async with httpx.AsyncClient(timeout=30) as c:
             for model in models:
-                url = (
-                    "https://generativelanguage.googleapis.com/v1beta/models/"
-                    f"{model}:generateContent"
-                )
                 try:
                     r = await c.post(
-                        url,
-                        headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+                        self.base_url + "chat/completions",
+                        headers={
+                            "Authorization": f"Bearer {key}",
+                            "Content-Type": "application/json",
+                        },
                         json={
-                            "system_instruction": {"parts": [{"text": SYSTEM}]},
-                            "contents": [
+                            "model": model,
+                            "messages": [
+                                {"role": "system", "content": SYSTEM},
                                 {
                                     "role": "user",
-                                    "parts": [{"text": (memory + "\n" + message).strip()}],
-                                }
+                                    "content": (memory + "\n" + message).strip(),
+                                },
                             ],
                         },
                     )
@@ -108,8 +112,9 @@ class GeminiProvider(Provider):
                         last_code = _code_for_status(r.status_code)
                         continue
                     data = r.json()
-                    parts = data["candidates"][0]["content"]["parts"]
-                    text = "".join(p.get("text", "") for p in parts).strip()
+                    text = (
+                        data["choices"][0]["message"]["content"] or ""
+                    ).strip()
                     if text:
                         return text
                     last_code = "empty_reply"
