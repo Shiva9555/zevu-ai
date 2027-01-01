@@ -120,10 +120,10 @@
 
   /* ---- Strip injected context prefixes from anything displayed ---- */
   function cleanDisplayed() {
-    document.querySelectorAll('.msg,.bubble,.chat-item,.recent,[class*="title"]').forEach(function (el) {
+    document.querySelectorAll('button,.msg,.bubble,.chat-item,.recent,span,div').forEach(function (el) {
       if (el.children.length) return;
       var t = el.textContent || '';
-      var c = t.replace(/^\s*\[Skills:[^\]]*\]\s*/, '').replace(/^\s*\[Attached:[^\]]*\]\s*/, '');
+      var c = t.replace(/^(\s*[^\w\s]*\s*\[[^\]]*\]\s*)+/, '');
       if (c !== t) el.textContent = c;
     });
   }
