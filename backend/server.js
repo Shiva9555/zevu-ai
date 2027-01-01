@@ -7,6 +7,7 @@ const connectors = require('./connectors');
 const agent = require('./agent');
 const payments = require('./payments');
 const db = require('./db');
+const tasks = require('./tasks');
 
 const PORT = process.env.PORT || 3000;
 // GEMINI_AI_KEY is accepted as an alias for GEMINI_API_KEY.
@@ -133,6 +134,23 @@ const server = http.createServer(async (req, res) => {
 
   const authUser = () => store.userFor((req.headers.authorization || '').replace('Bearer ', ''));
   const readBody = cb => { let b=''; req.on('data',c=>{b+=c; if(b.length>1e6)req.destroy();}); req.on('end',()=>{try{cb(JSON.parse(b||'{}'))}catch{json(res,400,{error:'bad json'})}}); };
+  // Srinivas task loop: tiers + router fallback telemetry + draft-first approval
+  const taskAdapters = () => ({
+    gemini: { configured: !!geminiApiKey(), model: process.env.GEMINI_MODEL || 'gemini-2.5-flash', generate: g => askGemini(g, []) },
+    claude: { configured: !!process.env.CLAUDE_API_KEY, model: process.env.CLAUDE_MODEL || 'claude-sonnet-4-5', generate: g => askClaude(g, []) },
+    chatgpt: { configured: !!openaiApiKey(), model: process.env.OPENAI_MODEL || 'gpt-4o-mini', generate: g => askOpenAI(g, []) },
+  });
+  if (req.method === 'POST' && u.pathname === '/v1/tasks') return readBody(async b => {
+    try { const user = authUser(); json(res, 200, await tasks.createTask({ ...b, user_id: b.user_id || user?.id || 'guest' }, taskAdapters())); }
+    catch (e) { json(res, e.status || 503, { error: e.message, attempts: e.attempts }); } });
+  const taskApprove = u.pathname.match(/^\/v1\/tasks\/([^/]+)\/approve$/);
+  if (req.method === 'POST' && taskApprove) return readBody(async b => {
+    try { json(res, 200, tasks.approveTask(taskApprove[1], b)); }
+    catch (e) { json(res, e.status || 400, { error: e.message }); } });
+  const taskGet = u.pathname.match(/^\/v1\/tasks\/([^/]+)$/);
+  if (req.method === 'GET' && taskGet) {
+    const t = tasks.getTask(taskGet[1]);
+    return t ? json(res, 200, t) : json(res, 404, { error: 'Task not found' }); }
   if (u.pathname === '/api/connectors') return json(res, 200, { connectors: connectors.list() });
   if (u.pathname === '/api/plans') return json(res, 200, { plans: payments.PLANS, currency: 'INR' });
   if (req.method === 'POST' && u.pathname === '/api/auth/register') return readBody(async b => {
@@ -255,7 +273,7 @@ const server = http.createServer(async (req, res) => {
       } catch { json(res, 400, { error: 'bad webhook json' }); }
     });
     return; }
-  json(res, 404, { error: 'not found', routes: ['GET /api/health','POST /api/chat','POST /api/auth/register','POST /api/auth/login','GET /api/memory','GET /api/connectors','POST /api/agent/plan','GET /api/approvals','POST /api/payments/order','POST /api/image','GET /api/connectors/:id/start','GET /api/connectors/:id/callback','POST /api/agent/jobs','GET /api/agent/jobs/:id/proof','GET /api/payments/config','POST /api/payments/webhook','GET /api/me'] });
+  json(res, 404, { error: 'not found', routes: ['GET /api/health','POST /api/chat','POST /api/auth/register','POST /api/auth/login','GET /api/memory','GET /api/connectors','POST /api/agent/plan','GET /api/approvals','POST /api/payments/order','POST /api/image','GET /api/connectors/:id/start','GET /api/connectors/:id/callback','POST /api/agent/jobs','GET /api/agent/jobs/:id/proof','GET /api/payments/config','POST /api/payments/webhook','GET /api/me','POST /v1/tasks','POST /v1/tasks/:id/approve'] });
 });
 
 if (require.main === module) server.listen(PORT, () => console.log('Zevu backend listening on ' + PORT));
