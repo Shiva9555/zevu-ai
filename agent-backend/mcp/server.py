@@ -1,4 +1,4 @@
-"""Zevu MCP server: exposes agent tasks/approvals as MCP tools over the API.
+"""Zevu MCP server: agent tasks/approvals as MCP tools over the API.
 Safety: tools may REQUEST approval; only a human via API/mobile may approve."""
 import os
 import httpx
@@ -20,9 +20,9 @@ def health() -> dict:
     return call("GET", "/health")
 
 @mcp.tool()
-def create_task(goal: str) -> dict:
-    """Queue a new agent task with the given goal."""
-    return call("POST", "/tasks", json={"goal": goal})
+def create_task(title: str, prompt: str) -> dict:
+    """Queue a new agent task."""
+    return call("POST", "/tasks", json={"title": title, "prompt": prompt})
 
 @mcp.tool()
 def get_task(task_id: str) -> dict:
@@ -40,4 +40,4 @@ def list_pending_approvals() -> list:
     return call("GET", "/approvals?status=pending")
 
 if __name__ == "__main__":
-    mcp.run()  # stdio transport by default
+    mcp.run()
